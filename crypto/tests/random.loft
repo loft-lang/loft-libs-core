@@ -47,6 +47,16 @@ fn test_random_bytes_zero_is_empty() {
   assert(out == "", "random_bytes(0) must be empty");
 }
 
+fn test_random_bytes_length_300() {
+  // > 256 bytes exercises chunked CSPRNG reads (e.g. WASI random_get chunks).
+  out = crypto::random_bytes(300);
+  assert(out != "", "random_bytes(300) must be non-empty");
+  // 300 bytes -> 100 base64 groups -> 400 chars, and exact 300 decoded bytes.
+  assert(out.len() == 400, "random_bytes(300) must encode to 400 base64 chars, got {out.len()}");
+  raw = crypto::base64_to_bytes(out);
+  assert(len(raw) == 300, "random_bytes(300) must decode to 300 bytes, got {len(raw)}");
+}
+
 fn test_random_bytes_negative_is_empty() {
   out = crypto::random_bytes(-5);
   assert(out == "", "random_bytes(-5) must be empty");

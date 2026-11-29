@@ -97,7 +97,7 @@ fn repeat_word(n: integer) -> text {
 
 // ============================ S0.1 scaffold ============================
 fn test_scaffold() {
-  assert(zttext_version() == "0.1.3", "zttext_version answers the manifest's version");
+  assert(zttext_version() == "0.1.7", "zttext_version answers the manifest's version");
 }
 
 // ============================ S0.2 materialise + length ============================
@@ -804,6 +804,15 @@ fn test_free_span() {
   ti: vector<PlacedImage> = []; ti += [ PlacedImage { x: 0.0, y: 0.0, w: 2.0, h: 2.0, id: 1 } ]; ti += [ PlacedImage { x: 8.0, y: 0.0, w: 2.0, h: 2.0, id: 2 } ];
   ft = free_span(0.0, 10.0, 0.0, 1.0, ti);
   assert((ft.0 == 2.0) && (ft.1 == 8.0) && (!ft.2), "left+right images → text in the middle gap [2,8]");
+  // Unsorted + overlapping intervals exercise in-place `sort_spans`: [8,10], [3,4], [0,2], [3,5] -> widest gap [5,8]
+  ui: vector<PlacedImage> = [
+    PlacedImage { x: 8.0, y: 0.0, w: 2.0, h: 2.0, id: 1 },
+    PlacedImage { x: 3.0, y: 0.0, w: 1.0, h: 2.0, id: 2 },
+    PlacedImage { x: 0.0, y: 0.0, w: 2.0, h: 2.0, id: 3 },
+    PlacedImage { x: 3.0, y: 0.0, w: 2.0, h: 2.0, id: 4 },
+  ];
+  fu = free_span(0.0, 10.0, 0.0, 1.0, ui);
+  assert((fu.0 == 5.0) && (fu.1 == 8.0) && (!fu.2), "unsorted overlapping images → widest gap [5,8]");
   println("lib: zttext — free_span OK (steer around left/right/full/two-sided image rects)");
 }
 

@@ -7,7 +7,8 @@
  * built by loft itself as the package's `[c] shim` for the host and for both wasm targets.
  * Bytes cross as `vector<u8>` buffers the loft side sizes; base64 and hex are loft's.
  * Every function answers 1 for success and 0 for a refusal, writing nothing on refusal.
- * Entropy is the one OS call (`cr_random`): /dev/urandom, `rand_s` on Windows, none on wasm. */
+ * Entropy is the one OS call (`cr_random`): /dev/urandom, `rand_s` on Windows, WASI `random_get`
+ * on wasm (`crypto.getRandomValues` in the browser, host CSPRNG in WASI runtimes). */
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
@@ -15,7 +16,9 @@
 #include "vendor/monocypher/monocypher.h"
 #include "vendor/monocypher/monocypher-ed25519.h"
 
-#if !defined(__wasm__)
+#if defined(__wasm__)
+#include <wasi/api.h>
+#else
 #include <stdio.h>
 #if defined(_WIN32)
 #define _CRT_RAND_S
@@ -211,12 +214,18 @@ int cr_p256_verify(const void *xy64, const void *msg, int64_t n, const void *sig
     return br_ecdsa_i31_vrfy_raw(&br_ec_p256_m31, hash, 32, &pk, sig64, 64) == 1;
 }
 
-/* `n` bytes of OS entropy; 0 where there is none (a wasm module). */
+/* `n` bytes of OS or WASI entropy (`random_get` -> `crypto.getRandomValues` in the browser). */
 int cr_random(void *out, int64_t n) {
 #if defined(__wasm__)
-    (void) out;
-    (void) n;
-    return 0;
+    uint8_t *p = (uint8_t *) out;
+    size_t left = cr_len(n);
+    while (left) {
+        size_t k = left < 256 ? left : 256;
+        if (__wasi_random_get(p, k) != 0) return 0;
+        p += k;
+        left -= k;
+    }
+    return 1;
 #elif defined(_WIN32)
     unsigned char *p = (unsigned char *) out;
     size_t left = cr_len(n);
