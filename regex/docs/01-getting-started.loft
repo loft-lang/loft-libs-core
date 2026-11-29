@@ -48,14 +48,15 @@ fn main() {
 //
 // ## The one that bites: an invalid pattern answers "no match"
 //
-// A pattern that does not compile is not reported. `search` answers null and `matches`
-// answers false — the same two answers a perfectly good pattern gives when the text simply
-// does not contain it. So a typo in a pattern reads as *this line has no numbers in it*,
-// and a scanner built on it quietly finds nothing, for every line, forever.
+// A pattern that does not compile logs one warning on first use (naming the pattern and the
+// parser's message) and answers a miss: `search` returns `null` and `matches` returns
+// `false` — the same two values a valid pattern returns when the text simply does not
+// contain it. So if logs go unread, a typo in a pattern still reads in values as *this line
+// has no numbers in it*, and a scanner built on it finds nothing on every line.
 //
-// There is no third answer to check for, so the defence is to test the pattern against text
-// you know it must match — once, near where the pattern is written — rather than to guard
-// each call.
+// Because the return value has no third error state, the defence in code is to test a
+// pattern against text you know it must match — once, near where the pattern is written —
+// rather than to guard each call.
 
 fn a_pattern_that_never_compiled() {
   broken = "[unclosed";          // a character class with no `]`
@@ -79,8 +80,8 @@ fn a_pattern_that_never_compiled() {
 // it against `size()` (bytes); comparing it to `len()` (characters) reads correctly on
 // ASCII and silently wrongly on everything else.
 //
-// A miss is `null` even though the return type says `integer`, so test the result before
-// using it as a position.
+// `search(self: text, pattern: text) -> integer?` returns `null` on a miss, so discharge or
+// test the result before using it as a position.
 
 fn the_offset_is_a_byte() {
   ascii = "order 1234";
@@ -172,8 +173,8 @@ fn replacing_and_the_walk_idiom() {
 
 // ## Where to go next
 //
-// - `README.md` — the pattern syntax the Rust `regex` crate accepts, and what is not here
-//   (a `Regex` handle, a callback `replace`, lookaround).
+// - `README.md` — the `c/regex.c` C99 engine compatible with the `regex` crate's syntax, and
+//   what is not here (a `Regex` handle, a callback `replace`, lookaround).
 // - `tests/worked-examples.loft` — `@RGX-001` … `@RGX-008`, the contracts a signature
 //   cannot state, each a running test rather than a snippet.
 // - The stdlib's own `find`, `split`, `contains` and `starts_with` for literal text work —

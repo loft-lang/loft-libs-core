@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Jurjen Stellingwerff
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //
-// The three helpers on a tree built here: a walk that takes every file below a directory
-// and never enters a linked one, a copy that moves bytes as they are, a glob over one directory.
-// Every expected value by hand.
+// The helpers on a tree built here: a walk that takes every file below a directory
+// and never enters a linked one, a copy that moves bytes as they are, a glob over one directory,
+// and a keyed set of texts.  Every expected value by hand.
 use script::*;
 
 fn root() -> text { "{temp_dir()}/loft-script-lib-{now()}" }
@@ -34,6 +34,8 @@ fn test_walk_sorted_takes_every_file_below_in_path_order() {
   assert(r.walk_sorted(".loft", links: false) == lofts, "links: false on a tree without one");
 }
 
+// @SCP-001 — `walk` yields each directory's files in name order before descending depth-first,
+// without sorting the whole tree up front; `walk_sorted` answers the same files in path order.
 fn test_walk_gives_each_file_once_directory_by_directory() {
   r = root();
   build(r);
@@ -93,15 +95,8 @@ fn test_glob_matches_one_directory() {
   assert(!glob_match("*", ".loft") && !glob_match("?loft", ".loft") && glob_match(".l*", ".loft"), "the dot rule");
 }
 
-fn main() {
-  test_walk_sorted_takes_every_file_below_in_path_order();
-  test_walk_gives_each_file_once_directory_by_directory();
-  test_walk_stops_where_the_loop_stops();
-  test_copy_to_moves_the_bytes_as_they_are();
-  test_glob_matches_one_directory();
-  println("ok");
-}
-
+// @SCP-002 — `set(words)` builds a deduplicated, key-ordered set of texts without `use`,
+// while `script::set(words)` always reaches this builder even if a local `set` exists.
 fn test_a_set_holds_each_text_once_in_key_order() {
   seen = set(["c", "a", "b", "a"]);
   assert(len(seen) == 3, "three distinct texts, got {len(seen)}");

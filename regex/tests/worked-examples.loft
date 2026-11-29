@@ -71,8 +71,8 @@ fn test_the_offset_is_bytes_and_the_miss_is_null() {
 }
 
 // @RGX-003 — a broken pattern is not an error, it is a miss.  An invalid regex
-// (an unclosed class, a stray quantifier) does not raise and does not report
-// itself: `search` answers the same null it answers for text that simply does not
+// (an unclosed class, a stray quantifier) does not raise (it logs a one-time
+// warning on first use): `search` answers the same null it answers for text that simply does not
 // contain the pattern, and `matches` answers the same false.  So a typo in a
 // pattern — especially one built by interpolation from configuration or user
 // input — presents as "nothing matched today", which is indistinguishable from a

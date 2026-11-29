@@ -1,14 +1,13 @@
 # Copyright (c) 2026 Jurjen Stellingwerff
 # SPDX-License-Identifier: LGPL-3.0-or-later
 #
-# @PLN179 strand 8 — the helpers a script needs that the standard library keeps out of
-# itself: a recursive walk, a copy, a glob.  Every one is loft over the stdlib's primitives,
-# which is why none of them is a stdlib function.
+# The helpers a script needs that the standard library keeps out of itself: a recursive walk,
+# a copy, a glob, and a set of texts — all loft over the stdlib's primitives.
 
 [package]
 name    = "script"
 version = "0.4.0"
-description = "What a script reaches for, on demand: a recursive walk (lazy, or sorted), a copy, a glob, a set of texts — each a method that loads the library on use."
+description = "On-demand script helpers: `walk`/`walk_sorted`, `copy_to`, `glob` and `glob_match`, plus `set(words)` (`has`, `put`, `minus`, `words`) — methods and `set` auto-load on use."
 categories = ["cli"]
 loft    = ">=2026.10.0"
 repository = "loft-libs-core"
@@ -19,8 +18,9 @@ data_compatible_with = "0.1.0"
 [library]
 entry = "src/script.loft"
 
-# A script never writes `use script;`: the methods hang off `text`, so `dir.walk(".loft")`
-# loads the library the way `line.matches(p)` loads regex.
+# The `text` and `sorted` methods and `set(words)` builder auto-load `script` without `use`
+# (`dir.walk(".loft")` loads it the way `line.matches(p)` loads regex); free function
+# `script::glob_match` and struct `script::Word` use `script::` or `use script::(glob_match, Word);`.
 [triggers]
 enabled = true
 # The BUILDERS: the few free functions a script may call bare — `set(words)` — that load the
