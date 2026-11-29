@@ -16,11 +16,9 @@ entry = "src/regex.loft"
 shim = "c/regex.c"
 
 
-# Lazy-load opt-in — regex is a script tool, so `use regex;` should be
-# optional.  This single flag is the WHOLE declaration: loft derives the
-# actual triggers (the `regex::` namespace, the public text-methods, any
-# public types) from this library's own source — nothing is hand-listed, so
-# nothing can drift.  The resolver that acts on this is future work (lib_plans/future/
-# 03-lazy-stdlib).
+# Lazy-load opt-in — regex is a script tool, so `use regex;` is optional.
+# This single flag is the whole declaration: loft derives the triggers (the
+# `regex::` namespace, the public `text` methods, and the public types) from
+# this library's own source, so nothing is hand-listed and nothing can drift.
 [triggers]
 enabled = true

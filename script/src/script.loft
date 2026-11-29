@@ -3,9 +3,10 @@
 
 // What a script reaches for and the standard library does not carry, because each is loft
 // over primitives the runtime already answers (`files`, `is_symlink`, `read_bytes`,
-// `write_bytes`): the recursive walk every port wrote by hand, the copy that was two calls
-// and a null discharge, the glob that was a listing and a filter.  Each hangs off `text` so
-// it fires as a trigger: a script writes `dir.walk(".loft")` and names no library.
+// `write_bytes`): a recursive walk, a file copy, a single-directory glob, and a set of texts.
+// The `text` and `sorted` methods and the `set(words)` builder fire as triggers, so a script
+// writes `dir.walk(".loft")` or `set(words)` without `use`; `script::glob_match` and
+// `script::Word` use `script::` or `use script::(glob_match, Word);`.
 
 /// The files under the directory `self`, in every subdirectory, one at a time as a `for`
 /// loop asks for them: `for p in "src".walk(".rs") { … }`.  Nothing is listed before the loop
@@ -19,13 +20,15 @@
 /// `links: false` leaves it out, at the cost of one more check per file given.  A library
 /// placed out of process should hand its callers `walk_sorted`, the whole answer in one
 /// value, rather than one crossing per file.
+// Example: @SCP-001 — directory-by-directory lazy walk versus path-ordered walk_sorted.
 pub fn walk(self: text, suffix: text = "", links: boolean = true) -> iterator<text> {
   if is_dir(self) { yield from walk_from(self, suffix, links); }
 }
 
 /// The files [`walk`] gives, as one vector in path order — the same files, at the cost of
-/// listing them all before the first is used, and of the sort.  `walk_sorted(suffix,
-/// links: false)` is the walk of 0.2 and before, which never gave a linked file.
+/// listing them all before the first is used, and of the sort.  Pass `links: false` to leave
+/// out symbolic links to files.
+// Example: @SCP-001 — the same files as walk, collected and sorted in path order.
 pub fn walk_sorted(self: text, suffix: text = "", links: boolean = true) -> vector<text> {
   found: vector<text> = [];
   for p in self.walk(suffix, links: links) { found += [p]; }
@@ -114,16 +117,18 @@ fn glob_at(p: vector<character>, pi: integer, n: vector<character>, ni: integer)
 // A set is a keyed collection over a one-field record, and that is what these are: a
 // `sorted<Word[key]>` holds each text once, in key order, with the lookup, the removal and
 // the prefix range every keyed collection has.  What a script could not write in one line
-// was the building and the algebra: `set(words)` BUILDS one (the library's builder, bare
-// once builder triggers load a library, `script::set(words)` always), and the rest are
+// was the building and the algebra: `set(words)` BUILDS one (a builder trigger that auto-loads
+// `script` without `use`, while `script::set(words)` always reaches this one), and the rest are
 // methods on the set — `seen.put(w)`, `seen.has(w)`, `a.minus(b)`, `seen.words()` — so a
-// script names no type.  The element is `Word`, for a field that declares the set
-// (`names: sorted<Word[key]>`), read as `x.key` in a walk.
+// script names no type when starting from `set(...)`.  The element type is `script::Word`
+// (or `use script::(glob_match, Word);`), for a field or local that declares an empty set
+// (`names: sorted<script::Word[key]>`), read as `x.key` in a walk.
 
 /// One element of a set of texts: the text is the key.
 pub struct Word { pub key: text }
 
 /// A set of the texts in `words`: each once, in key order.  `set([])` is the empty set.
+// Example: @SCP-002 — deduplicated key-ordered set built bare with `set(words)` and queried with `has` and `words`.
 pub fn set(words: vector<text>) -> sorted<Word[key]> {
   out: sorted<Word[key]> = [];
   for w in words { out += [Word { key: w }]; }

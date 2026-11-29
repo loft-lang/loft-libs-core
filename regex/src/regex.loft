@@ -115,6 +115,7 @@ fn spans(pattern: text, input: text, from: integer) -> vector<integer> {
 // time it is used, one warning naming the pattern and the parser's message —
 // the channel the stdlib gives an unguarded `÷ 0` (@C80): the value stays a
 // value, the fault is said once.
+// Example: @RGX-003
 fn report(pattern: text) {
   e = pattern_error(pattern);
   if e != "" {
