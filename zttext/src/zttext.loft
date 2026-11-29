@@ -19,7 +19,7 @@
 // rather than changing a piece in place.
 
 // The version of this source — the `version` in its `loft.toml`, bumped with it.
-pub fn zttext_version() -> text { return "0.1.3"; }
+pub fn zttext_version() -> text { return "0.1.7"; }
 
 // ===================================================================================
 // M0 — content core (Layer 1).   Notation §2, §3, §8.   Invariant I1 (fidelity + inverse).
@@ -122,8 +122,7 @@ pub fn insert_text(d: Doc, a: integer, s: text, style: integer) -> Doc {
   n = len(s);
   if n == 0 { return d; }
   // fresh buffer = copy of the old buffer, then the new characters appended at `base`.
-  nb: vector<character> = [];
-  for c0 in d.buf { nb += [c0]; }
+  nb = d.buf;
   base = len(nb);
   for c1 in s { nb += [c1]; }
   newp = Piece { start: base, count: n, style: style };
@@ -1196,8 +1195,7 @@ pub fn layout_page(d: Doc, start_char: integer, y0: float, page_h: float, resolv
 pub fn apply_bidi(layout: Layout, resolve: fn(integer) -> Style) -> Layout {
   boxes = layout.boxes;
   m = len(boxes);
-  out: vector<Box> = [];
-  for i in 0..m { out += [ boxes[i]? ]; }
+  out = boxes;
   gi = 0;
   while gi < m {
     y0 = (boxes[gi]?).rect.y;
@@ -1211,7 +1209,7 @@ pub fn apply_bidi(layout: Layout, resolve: fn(integer) -> Style) -> Layout {
         cx = (boxes[p]?).rect.x;   // the run's left edge stays fixed; fill it in reverse
         for k in rev(p..q) {
           b = boxes[k]?;
-          out[k] = Box { rect: Rect { x: cx, y: b.rect.y, w: b.rect.w, h: b.rect.h }, ks: b.ks, ke: b.ke, style: b.style, hyphen: b.hyphen };
+          out[k].rect.x = cx;
           cx += b.rect.w;
         }
         p = q;
@@ -1254,8 +1252,7 @@ fn group_line(lines: vector<LaidLine>, cs: integer) -> LaidLine {
 pub fn justify(layout: Layout, d: Doc, w_col: float, justify_last: boolean = false) -> Layout {
   boxes = layout.boxes;
   m = len(boxes);
-  out: vector<Box> = [];
-  for i in 0..m { out += [ boxes[i]? ]; }
+  out = boxes;
   gi = 0;
   while gi < m {
     y0 = (boxes[gi]?).rect.y;
@@ -1275,9 +1272,11 @@ pub fn justify(layout: Layout, d: Doc, w_col: float, justify_last: boolean = fal
       for k in gi..gj {
         b = boxes[k]?;
         is_glue = box_is_glue(d, b);
-        neww = if is_glue { b.rect.w + add } else { b.rect.w };
-        out[k] = Box { rect: Rect { x: b.rect.x + shift, y: b.rect.y, w: neww, h: b.rect.h }, ks: b.ks, ke: b.ke, style: b.style, hyphen: b.hyphen };
-        if is_glue { shift += add; }
+        out[k].rect.x = b.rect.x + shift;
+        if is_glue {
+          out[k].rect.w = b.rect.w + add;
+          shift += add;
+        }
       }
     }
     gi = gj;
@@ -1304,8 +1303,8 @@ pub fn materialise_viewport(d: Doc, pages: vector<Page>, page_h: float, y_top: f
     p_bot = p.top_y + page_h;
     if (p_top < y_bottom) && (p_bot > y_top) {
       pg = layout_page(d, p.first_char, p.top_y, page_h, resolve, measure, w_col);
-      for bi in 0..len(pg.boxes) { boxes += [ pg.boxes[bi]? ]; }
-      for li in 0..len(pg.lines) { lines += [ pg.lines[li]? ]; }
+      boxes += pg.boxes;
+      lines += pg.lines;
     }
   }
   return Layout { boxes: boxes, lines: lines };
@@ -1329,10 +1328,9 @@ pub fn compact_step(d: Doc, budget: integer) -> Doc {
     p = d.pieces[i]?;
     merged = false;
     if (len(np) > 0) && (merges < budget) {
-      li = len(np) - 1;
-      last = np[li]?;
+      last = np[-1];
       if ((last.start + last.count) == p.start) && (last.style == p.style) {
-        np[li] = Piece { start: last.start, count: last.count + p.count, style: last.style };
+        np[-1].count += p.count;
         merges += 1;
         merged = true;
       }
@@ -1434,20 +1432,22 @@ struct Span { lo: float, hi: float }
 fn fmin(a: float, b: float) -> float { if a < b { return a; } return b; }
 fn fmax(a: float, b: float) -> float { if a > b { return a; } return b; }
 
-// insertion-sort spans by `lo` into a fresh vector (no in-place swap — loft #338).
+// Insertion-sort spans in place by ascending `lo` (preserving relative order on ties).
 fn sort_spans(spans: vector<Span>) -> vector<Span> {
-  out: vector<Span> = [];
-  for i in 0..len(spans) {
-    s = spans[i]?;
-    ins: vector<Span> = [];
-    placed = false;
-    for j in 0..len(out) {
-      o = out[j]?;
-      if (!placed) && (s.lo < o.lo) { ins += [s]; placed = true; }
-      ins += [o];
+  out = spans;
+  for i in 1..len(out) {
+    slo = out[i]!.lo;
+    shi = out[i]!.hi;
+    j = i;
+    while j > 0 {
+      prev_lo = out[j - 1]!.lo;
+      if !(slo < prev_lo) { break; }
+      out[j].lo = prev_lo;
+      out[j].hi = out[j - 1]!.hi;
+      j -= 1;
     }
-    if !placed { ins += [s]; }
-    out = ins;
+    out[j].lo = slo;
+    out[j].hi = shi;
   }
   return out;
 }

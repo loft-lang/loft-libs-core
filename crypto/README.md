@@ -17,9 +17,10 @@ constant-time throughout; the subset under `c/vendor/bearssl`) and
 `c/vendor/monocypher`), behind the one-call entry points of `c/crypto_glue.c`.
 Base64, hex and the one-call API are loft.  No Rust crate and no rustc: `cc`
 builds the shim for the host, `clang` builds it for `--native-wasm` and the
-**browser** (`--html`), where every primitive runs from the same C source — all
-but the three that draw entropy (`random_bytes`, `ecdsa_p256_keygen`, and
-`hpke_seal_base`, whose ephemeral key is drawn), which answer empty on a wasm target: a module has no entropy source of its own.
+**browser** (`--html`), where every primitive runs from the same C source —
+including `random_bytes`, `ecdsa_p256_keygen`, `hpke_seal_base`, and
+`password_hash`, backed by WASI `random_get` (`crypto.getRandomValues` in the
+browser, host CSPRNG in WASI runtimes).
 
 ## Install
 

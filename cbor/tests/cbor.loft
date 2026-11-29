@@ -104,6 +104,35 @@ fn main() {
   assert(!decode(nested_arrays(100000)).ok, "100000 levels are refused, not a crash");
   assert(roundtrip(CArray { items: [CArray { items: [CInt { value: 1 }] }] }), "shallow nesting still round-trips");
 
+  // Larger map with varied key lengths and major types: canonical bytewise order + roundtrip
+  many_entries: vector<CborEntry> = [];
+  for i in rev(0..32) {
+    many_entries += [CborEntry { key: CText { value: "k{i}" }, value: CInt { value: i } }];
+  }
+  many_map = CMap { entries: many_entries };
+  many_dec = decode(encode(many_map));
+  assert(many_dec.ok, "32-entry map decodes");
+  assert(roundtrip(many_map), "32-entry map round-trips canonically");
+
+  // Zero-copy `get` lookup on `CMap` (free-fn and method call spellings)
+  lookup_map = CMap { entries: [
+    CborEntry { key: CInt { value: 1 }, value: CText { value: "int-key" } },
+    CborEntry { key: CText { value: "op" }, value: CText { value: "render" } },
+    CborEntry { key: CText { value: "count" }, value: CInt { value: 42 } },
+    CborEntry { key: CText { value: "nested" }, value: CMap { entries: [
+      CborEntry { key: CText { value: "ok" }, value: CBool { value: true } },
+    ] } },
+    CborEntry { key: CText { value: "op" }, value: CText { value: "second" } },
+  ] };
+  assert(match get(lookup_map, "op") { CText { value } => value, _ => "" } == "render", "get free-fn returns first matching CText key");
+  assert(match lookup_map.get("count") { CInt { value } => value, _ => -1 } == 42, "get method returns CInt entry");
+  nested_ref = lookup_map.get("nested");
+  assert(nested_ref != null && match nested_ref.get("ok") { CBool { value } => value, _ => false }, "get chains into nested CMap");
+  assert(get(lookup_map, "missing") == null, "get returns null on missing key");
+  assert(get(lookup_map, "1") == null, "get ignores non-CText keys");
+  assert(get(CNull, "op") == null, "get returns null on non-map CborValue");
+  assert(get(CInt { value: 5 }, "op") == null, "get returns null on scalar CborValue");
+
   println("cbor: all RFC 8949 vectors pass");
 }
 

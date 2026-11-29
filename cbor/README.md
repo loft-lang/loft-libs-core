@@ -30,6 +30,7 @@ loft install cbor
 | `CborEntry { key, value }` | one pair of a `CMap` |
 | `encode(v: CborValue) -> vector<u8>` | canonical bytes; **sorts map entries** by encoded key |
 | `decode(bytes: vector<u8>) -> Decoded` | `{ value, next, ok }` — never crashes |
+| `get(m: const CborValue, key: text) -> const &CborValue?` | zero-copy `CText`-key lookup on a `CMap` (`get(m, k)` or `m.get(k)`) |
 
 `CInt` folds CBOR's unsigned/negative split, so you do not choose a major type:
 `23` encodes in one byte, `24` in two, `-1` as major 1.
