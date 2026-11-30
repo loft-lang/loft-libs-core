@@ -184,17 +184,45 @@ fn make_ints(r: integer) -> CborValue {
   CArray { items: mi_items }
 }
 
+// A program decodes a frame it is handed and reads what it needs, as `pluginabi`'s
+// request readers do: three keys of the map, and the sum of the array.
+fn map_int(m: const CborValue, key: text) -> integer {
+  if m.get(key) is CInt { value } { return value; }
+  return 0;
+}
+
+fn map_text_len(m: const CborValue, key: text) -> integer {
+  if m.get(key) is CText { value } { return len(value); }
+  return 0;
+}
+
+fn read_map(frame: vector<u8>) -> integer {
+  rm = decode(frame);
+  if !rm.ok { return -1; }
+  return rm.next + map_int(rm.value, "id") + map_text_len(rm.value, "alpha") + map_int(rm.value, "count");
+}
+
+fn sum_ints(frame: vector<u8>) -> integer {
+  si = decode(frame);
+  if !si.ok { return -1; }
+  si_sum = si.next;
+  if si.value is CArray { items } {
+    for si_it in items {
+      if si_it is CInt { value } { si_sum += value; }
+    }
+  }
+  si_sum
+}
+
 fn decode_op(r: integer) -> integer {
   do_map = encode(make_map(r));
   do_arr = encode(make_ints(r));
   do_sink = 0;
   for _ in 0..DEC_MAP_REPS {
-    do_d = decode(do_map);
-    do_sink += do_d.next;
+    do_sink += read_map(do_map);
   }
   for _ in 0..DEC_ARR_REPS {
-    do_d2 = decode(do_arr);
-    do_sink += do_d2.next;
+    do_sink += sum_ints(do_arr);
   }
   do_sink
 }
