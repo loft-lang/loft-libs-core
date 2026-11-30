@@ -338,15 +338,65 @@ fn bytes_op(r: i64) -> i64 {
     sink
 }
 
+/// A program decodes a frame it is handed and reads what it needs, as `pluginabi`'s request
+/// readers do: three keys of the map, and the sum of the array (the loft lane's own reads).
+fn map_get<'a>(m: &'a Value, key: &str) -> Option<&'a Value> {
+    match m {
+        Value::Map(entries) => entries
+            .iter()
+            .find(|(k, _)| matches!(k, Value::Text(t) if t == key))
+            .map(|(_, v)| v),
+        _ => None,
+    }
+}
+
+fn map_int(m: &Value, key: &str) -> i64 {
+    match map_get(m, key) {
+        Some(Value::Int(v)) => *v,
+        _ => 0,
+    }
+}
+
+fn map_text_len(m: &Value, key: &str) -> i64 {
+    match map_get(m, key) {
+        Some(Value::Text(t)) => t.len() as i64,
+        _ => 0,
+    }
+}
+
+fn read_map(frame: &[u8]) -> i64 {
+    let (v, next, ok) = decode(frame);
+    if !ok {
+        return -1;
+    }
+    next as i64 + map_int(&v, "id") + map_text_len(&v, "alpha") + map_int(&v, "count")
+}
+
+fn sum_ints(frame: &[u8]) -> i64 {
+    let (v, next, ok) = decode(frame);
+    if !ok {
+        return -1;
+    }
+    let mut sum = next as i64;
+    if let Value::Array(items) = &v {
+        for it in items {
+            if let Value::Int(x) = it {
+                sum += *x;
+            }
+        }
+    }
+    sum
+}
+
 fn decode_op(r: i64) -> i64 {
     let map = encode(&make_map(r));
     let arr = encode(&make_ints(r));
     let mut sink = 0i64;
     for _ in 0..DEC_MAP_REPS {
-        sink += decode(black_box(&map)).1 as i64;
+        sink += read_map(black_box(&map));
     }
     for _ in 0..DEC_ARR_REPS {
-        sink += decode(black_box(&arr)).1 as i64;
+        sink += sum_ints(black_box(&arr));
     }
     sink
 }
