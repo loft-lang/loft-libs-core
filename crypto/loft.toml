@@ -43,3 +43,4 @@ upstream-reviewed = "ab22d3c2dc14e4c5e2b069134aa7db4c57b0ac57"
 
 [thirdparty.monocypher.reviewed]
 CVE-2026-53720 = "not-reached: the flaw is in pymonocypher, the Python wrapper, not in the Monocypher C library we vendor"
+CVE-2026-141548 = "not-reached: the flaw is in pymonocypher's Cython binding (argon2i_32 in c_monocypher.pyx sizes the work area as nb_blocks * 1024 in a 32-bit size_t), not in the Monocypher C library we vendor; and our cr_argon2id caps nb_blocks at 262144 (< 2**22, the wrap), and the caller allocates the area in 64-bit arithmetic"
