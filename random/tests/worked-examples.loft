@@ -83,6 +83,7 @@ fn test_assignment_forks_a_stream_but_a_parameter_shares_it() {
   assert(a2 != a1, "while the original has moved on");
   b2 = r2.get(0, 1000000) ?? 0;
   assert(b2 == a2, "the fork keeps producing the same sequence, independently");
+  assert(r2.s1 == r1.s1 && r2.s2 == r1.s2, "two draws each: the fork stands where the original does");
 
   // A parameter is the other way round: the callee draws from YOUR stream.
   caller = random::seed_stream(9);
