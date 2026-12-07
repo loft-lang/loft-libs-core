@@ -171,6 +171,7 @@ fn the_surprise() {
   a1 = r1.get(0, 1000000) ?? 0;
   b1 = r2.get(0, 1000000) ?? 0;
   assert(b1 == a1, "the fork replays from where it was taken");
+  assert(r2.s1 == r1.s1 && r2.s2 == r1.s2, "and both stand at the same point after it");
   a2 = r1.get(0, 1000000) ?? 0;
   assert(a2 != a1, "while the original has moved on");
 
