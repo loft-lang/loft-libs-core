@@ -16,6 +16,7 @@ fn roundtrip(v: CborValue) -> boolean {
   return bytes_eq(encode(d.value), encode(v));
 }
 
+// Guards the finding written up in doc/security/2026-11-cbor-declared-count-loop.md.
 fn main() {
   // unsigned integers (major 0), shortest-form heads
   assert(bytes_eq(encode(CInt { value: 0 }),    [0x00 as u8]), "uint 0");

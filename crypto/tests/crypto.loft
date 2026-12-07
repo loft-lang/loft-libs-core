@@ -42,6 +42,7 @@ fn test_sha256_abc() {
          "sha256(abc)={hash}");
 }
 
+// Guards the finding written up in doc/security/2026-11-crypto-text-hash-cut-at-nul.md.
 fn test_sha256_covers_bytes_past_a_nul() {
   // A text may hold a NUL; the hash is over all seven bytes, not the three before it.
   hash = crypto::sha256("abc\0def");
@@ -50,6 +51,7 @@ fn test_sha256_covers_bytes_past_a_nul() {
   assert(hash != crypto::sha256("abc"), "a NUL must not end the hashed text");
 }
 
+// Guards the finding written up in doc/security/2026-11-crypto-text-hash-cut-at-nul.md.
 fn test_hmac_sha256_covers_bytes_past_a_nul() {
   // In the data: a MAC that stopped at the NUL would also vouch for any text appended there.
   mac = crypto::hmac_sha256("k", "abc\0def");

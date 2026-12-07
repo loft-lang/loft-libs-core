@@ -101,6 +101,8 @@ fn test_an_empty_match_steps_a_whole_character() {
   assert(n == 4, "one empty match per boundary: {n}");
 }
 
+// Guards the finding written up in doc/security/2026-11-regex-recursion-depth.md.
+// Guards the finding written up in doc/security/2026-11-regex-small-stack-overflow.md.
 // The matcher keeps what it may have to come back to on lists of its own, not on the call
 // stack, so the length of the input does not decide how much stack a match takes: a run of
 // 200,000 characters matches, under a single-character repetition and under a grouped one,
@@ -122,6 +124,7 @@ fn test_a_long_input_matches_and_does_not_overflow() {
   assert("after".matches("^\\w+$"), "and the next match is unaffected");
 }
 
+// Guards the finding written up in doc/security/2026-11-regex-small-stack-overflow.md.
 // The answers the recursive matcher gave, kept: what a repetition takes and gives back, with
 // each group's span.  Hand-computed, leftmost match first, greedy longest and lazy shortest.
 fn test_what_a_repetition_takes_and_gives_back() {
@@ -146,6 +149,7 @@ fn test_what_a_repetition_takes_and_gives_back() {
   assert(m != null && m.start == 3 && m.end == 4, "and the one after a two-byte character");
 }
 
+// Guards the finding written up in doc/security/2026-11-regex-input-cut-at-nul.md.
 // A text may hold a NUL byte, and the input is matched to its end, not to the NUL: a
 // pattern that vets a whole text (`^…$`) must see the part after one.
 fn test_the_input_is_matched_past_a_nul() {
