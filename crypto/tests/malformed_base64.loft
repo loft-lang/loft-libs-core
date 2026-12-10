@@ -17,6 +17,10 @@ fn main() {
   assert(crypto::base64_decode("!!!") == "", "base64_decode refuses");
   assert(crypto::base64_decode("/w==") == "", "bytes that are not UTF-8 are no text");
   assert(crypto::base64_decode("aGk=") == "hi", "valid input still decodes");
+  // A last character whose unused bits are set spells the same bytes a second way: refused
+  // (`l` is `k` with the low bit set, `x` is `w` with it set).
+  assert(crypto::base64_decode("aGl=") == "" && crypto::base64_decode("aGl") == "", "a second spelling of hi");
+  assert(len(crypto::base64_to_bytes("/x==")) == 0 && len(crypto::base64_to_bytes("/w==")) == 1, "one byte, one spelling");
   assert(crypto::sha256_b64(bad) == "", "sha256_b64 refuses rather than hash other bytes");
   assert(crypto::ed25519_sign(seed, bad) == "", "ed25519_sign refuses the message");
   good_sig = crypto::ed25519_sign(seed, crypto::base64_encode("m"));

@@ -131,7 +131,9 @@ fn b64_value(c: integer) -> integer {
 
 // Standard or url-safe base64 decoded, padded or not, line breaks ignored: null when the text
 // is not base64 (a stray character, padding that does not fill a quartet, a lone trailing
-// sextet).  The rule the Rust part applied, so every caller's refusal stays where it was.
+// sextet, a last character whose unused bits are not zero).  The last rule is RFC 4648
+// § 3.5's: it leaves each byte string one spelling, so a key or a signature compared or cached
+// by its text cannot be given a second one.
 fn b64_decode(b64: text) -> vector<u8>? {
   vals: vector<integer> = [];
   pad = 0;
@@ -146,6 +148,8 @@ fn b64_decode(b64: text) -> vector<u8>? {
   }
   n = len(vals);
   if pad > 2 || (pad > 0 && (n + pad) % 4 != 0) || n % 4 == 1 { return null; }
+  last = if n > 0 { vals[n - 1] ?? 0 } else { 0 };
+  if (n % 4 == 2 && last % 16 != 0) || (n % 4 == 3 && last % 4 != 0) { return null; }
   out: vector<u8> = [];
   i = 0;
   while i < n {
