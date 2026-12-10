@@ -6,7 +6,7 @@
 
 [package]
 name    = "script"
-version = "0.4.0"
+version = "0.4.1"
 description = "On-demand script helpers: `walk`/`walk_sorted`, `copy_to`, `glob` and `glob_match`, plus `set(words)` (`has`, `put`, `minus`, `words`) — methods and `set` auto-load on use."
 categories = ["cli"]
 loft    = ">=2026.10.0"

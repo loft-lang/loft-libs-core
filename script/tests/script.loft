@@ -95,6 +95,36 @@ fn test_glob_matches_one_directory() {
   assert(!glob_match("*", ".loft") && !glob_match("?loft", ".loft") && glob_match(".l*", ".loft"), "the dot rule");
 }
 
+// Each star, each `?` and each plain character, matching and not: the cases where a star
+// must give characters back to a later part of the pattern, and where it must not.
+fn test_glob_match_star_and_question_cases() {
+  assert(glob_match("*", "abc") && glob_match("*", "") && glob_match("**", ""), "a star takes any run, none included");
+  assert(glob_match("a*", "a") && glob_match("*a", "ba") && !glob_match("*a", "ab"), "a star at either end");
+  assert(glob_match("a?c", "abc") && !glob_match("a?c", "ac") && !glob_match("a?c", "abbc"), "a question mark takes exactly one");
+  assert(!glob_match("*?", "") && glob_match("*?", "x") && glob_match("?*", "x"), "a star beside a question mark");
+  assert(glob_match("*?a", "ba") && !glob_match("*?a", "a"), "a question mark after a star still needs its character");
+  assert(glob_match("a*b", "ab") && glob_match("a*b", "aXbXb") && !glob_match("a*b", "aXbX"), "the star retries past an early b");
+  assert(glob_match("*aab", "aaab") && glob_match("a*aab", "aaab") && glob_match("*aab", "aabaab"), "a retry that overlaps the part it gave back");
+  assert(glob_match("*ab*ab", "xabyab") && glob_match("*ab*ab", "abab") && !glob_match("*ab*ab", "aba"), "two starred parts");
+  assert(!glob_match("*a*b", "bbba") && glob_match("a**b", "ab") && !glob_match("*x*", "abc"), "order counts; a double star is one");
+  assert(!glob_match("abc", "abd") && glob_match("*.*", "a.b") && !glob_match("*.*", "ab"), "plain characters match themselves");
+  assert(glob_match("h?llo", "héllo") && glob_match("*é", "café") && !glob_match("caf?", "cafés"), "a question mark is one character, not one byte");
+}
+
+// A pattern of many stars against a name with no match: the matcher's work is at most the
+// pattern's length times the name's, so 32 characters against 8 stars takes well under a
+// millisecond.  A matcher that tries every way to split the name between the stars takes
+// seconds here, and its time grows with the seventh power of the name's length.
+fn test_glob_match_many_stars_long_name_is_quick() {
+  name = "";
+  for _ in 0..32 { name += "a"; }
+  start = ticks();
+  assert(!glob_match("*a*a*a*a*a*a*a*b", name), "no b in the name");
+  assert(glob_match("*a*a*a*a*a*a*a*", name), "seven a's in thirty-two");
+  took = (ticks() - start) / 1000;
+  assert(took < 250, "{took} ms for a 32-character name against 8 stars");
+}
+
 // @SCP-002 — `set(words)` builds a deduplicated, key-ordered set of texts without `use`,
 // while `script::set(words)` always reaches this builder even if a local `set` exists.
 fn test_a_set_holds_each_text_once_in_key_order() {
