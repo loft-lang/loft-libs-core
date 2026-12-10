@@ -1,6 +1,6 @@
 [package]
 name = "crypto"
-version = "0.5.3"
+version = "0.5.4"
 # WASI `random_get` backs `cr_random` on `--native-wasm` and `--html` since the C backend took
 # over both wasm targets (loft f2035b35e).
 loft = ">=2026.11.20261124"
