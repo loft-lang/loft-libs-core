@@ -92,24 +92,38 @@ pub fn glob_match(pattern: text, name: text) -> boolean {
   for c in pattern { pc += [c]; }
   nc: vector<character> = [];
   for c in name { nc += [c]; }
-  glob_at(pc, 0, nc, 0)
+  glob_at(pc, nc)
 }
 
-fn glob_at(p: vector<character>, pi: integer, n: vector<character>, ni: integer) -> boolean {
-  if pi == len(p) { return ni == len(n); }
-  c = p[pi];
-  if c == '*' {
-    // The star takes zero or more characters: try every length until one matches.
-    k = ni;
-    while k <= len(n) {
-      if glob_at(p, pi + 1, n, k) { return true; }
-      k += 1;
+// One pass over the name, remembering only the last `*` seen and where the name stood when
+// it was taken.  On a mismatch the star takes one more character and the match resumes just
+// after it.  An earlier star never needs a second try: whatever a later star's retry could
+// reach, the last star reaches too, so the work is at most the pattern's length times the
+// name's, with no recursion.
+fn glob_at(p: vector<character>, n: vector<character>) -> boolean {
+  pi = 0;
+  ni = 0;
+  star = -1;
+  mark = 0;
+  while ni < len(n) {
+    if pi < len(p) && p[pi] == '*' {
+      star = pi;
+      mark = ni;
+      pi += 1;
+    } else if pi < len(p) && (p[pi] == '?' || p[pi] == n[ni]) {
+      pi += 1;
+      ni += 1;
+    } else if star >= 0 {
+      mark += 1;
+      ni = mark;
+      pi = star + 1;
+    } else {
+      return false;
     }
-    return false;
   }
-  if ni == len(n) { return false; }
-  if c == '?' || c == n[ni] { return glob_at(p, pi + 1, n, ni + 1); }
-  false
+  // The name is used up: what is left of the pattern must be stars, each taking nothing.
+  while pi < len(p) && p[pi] == '*' { pi += 1; }
+  pi == len(p)
 }
 
 // --- A set of texts ---
