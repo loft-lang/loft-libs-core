@@ -23,18 +23,21 @@ fn repeat(c: text, n: integer) -> text {
 
 // ── SHA-256 ───────────────────────────────────────────────────────
 
+#test
 fn test_sha256_hello() {
   hash = crypto::sha256("hello");
   assert(hash == "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
          "sha256(hello)={hash}");
 }
 
+#test
 fn test_sha256_empty() {
   hash = crypto::sha256("");
   assert(hash == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
          "sha256(empty)");
 }
 
+#test
 fn test_sha256_abc() {
   // The canonical FIPS 180-4 example.
   hash = crypto::sha256("abc");
@@ -43,6 +46,7 @@ fn test_sha256_abc() {
 }
 
 // Guards the finding written up in doc/security/2026-11-crypto-text-hash-cut-at-nul.md.
+#test
 fn test_sha256_covers_bytes_past_a_nul() {
   // A text may hold a NUL; the hash is over all seven bytes, not the three before it.
   hash = crypto::sha256("abc\0def");
@@ -52,6 +56,7 @@ fn test_sha256_covers_bytes_past_a_nul() {
 }
 
 // Guards the finding written up in doc/security/2026-11-crypto-text-hash-cut-at-nul.md.
+#test
 fn test_hmac_sha256_covers_bytes_past_a_nul() {
   // In the data: a MAC that stopped at the NUL would also vouch for any text appended there.
   mac = crypto::hmac_sha256("k", "abc\0def");
@@ -63,6 +68,7 @@ fn test_hmac_sha256_covers_bytes_past_a_nul() {
          "hmac(k NUL x, abc)={mac}");
 }
 
+#test
 fn test_sha256_55_byte_boundary() {
   // SHA-256's block is 64 bytes; the padding format reserves 9 bytes
   // (1 byte 0x80 + 8 byte length).  55 bytes fits in a single block
@@ -73,6 +79,7 @@ fn test_sha256_55_byte_boundary() {
          "sha256(55*a)={hash}");
 }
 
+#test
 fn test_sha256_56_byte_boundary() {
   // 56-byte input forces the second padding block.  A bug in the
   // padding seam typically shows here.
@@ -81,6 +88,7 @@ fn test_sha256_56_byte_boundary() {
          "sha256(56*a)={hash}");
 }
 
+#test
 fn test_sha256_64_byte_boundary() {
   // Exactly one block — also forces a second padding block.
   hash = crypto::sha256(repeat("a", 64));
@@ -88,6 +96,7 @@ fn test_sha256_64_byte_boundary() {
          "sha256(64*a)={hash}");
 }
 
+#test
 fn test_sha256_multi_block() {
   // 100 bytes — two-block compress, the common production path.
   hash = crypto::sha256(repeat("a", 100));
@@ -97,6 +106,7 @@ fn test_sha256_multi_block() {
 
 // ── HMAC-SHA-256 ──────────────────────────────────────────────────
 
+#test
 fn test_hmac_sha256_quick_brown_fox() {
   // The canonical test vector.
   mac = crypto::hmac_sha256("key", "The quick brown fox jumps over the lazy dog");
@@ -104,6 +114,7 @@ fn test_hmac_sha256_quick_brown_fox() {
          "hmac(key,fox)={mac}");
 }
 
+#test
 fn test_hmac_sha256_empty_empty() {
   // Empty key + empty data — well-defined fixed-point.
   mac = crypto::hmac_sha256("", "");
@@ -111,18 +122,21 @@ fn test_hmac_sha256_empty_empty() {
          "hmac(empty,empty)={mac}");
 }
 
+#test
 fn test_hmac_sha256_empty_data() {
   mac = crypto::hmac_sha256("key", "");
   assert(mac == "5d5d139563c95b5967b9bd9a8c9b233a9dedb45072794cd232dc1b74832607d0",
          "hmac(key,empty)={mac}");
 }
 
+#test
 fn test_hmac_sha256_empty_key() {
   mac = crypto::hmac_sha256("", "Hello");
   assert(mac == "b4d6720e5dbca77f5108a6e2e9c4d0a77a732f64244bdfdf01a3ede8ff933e00",
          "hmac(empty,Hello)={mac}");
 }
 
+#test
 fn test_hmac_sha256_long_key() {
   // HMAC's spec: if key longer than block size (64 bytes), hash it
   // first.  A 100-byte key exercises that hash-the-key branch — a
@@ -133,6 +147,7 @@ fn test_hmac_sha256_long_key() {
          "hmac(100*a,data)={mac}");
 }
 
+#test
 fn test_hmac_sha256_long_data() {
   // Long data exercises the streaming/multi-block path of the inner
   // SHA-256.
@@ -143,30 +158,35 @@ fn test_hmac_sha256_long_data() {
 
 // ── Base64 (RFC 4648 §10 padding cases) ───────────────────────────
 
+#test
 fn test_base64_padding_0() {
   // 3-byte aligned input: no padding.
   assert(crypto::base64_encode("foo") == "Zm9v", "b64(foo)");
   assert(crypto::base64_encode("foobar") == "Zm9vYmFy", "b64(foobar)");
 }
 
+#test
 fn test_base64_padding_1() {
   // 2-byte leftover: single `=`.
   assert(crypto::base64_encode("fo") == "Zm8=", "b64(fo)");
   assert(crypto::base64_encode("fooba") == "Zm9vYmE=", "b64(fooba)");
 }
 
+#test
 fn test_base64_padding_2() {
   // 1-byte leftover: double `==`.
   assert(crypto::base64_encode("f") == "Zg==", "b64(f)");
   assert(crypto::base64_encode("foob") == "Zm9vYg==", "b64(foob)");
 }
 
+#test
 fn test_base64_empty() {
   // Empty input → empty output (no padding).
   assert(crypto::base64_encode("") == "", "b64(empty)");
   assert(crypto::base64_decode("") == "", "b64dec(empty)");
 }
 
+#test
 fn test_base64_roundtrip_hello() {
   encoded = crypto::base64_encode("hello world");
   assert(encoded == "aGVsbG8gd29ybGQ=", "b64 encode");
@@ -174,6 +194,7 @@ fn test_base64_roundtrip_hello() {
   assert(decoded == "hello world", "b64 decode");
 }
 
+#test
 fn test_base64_decode_all_paddings() {
   // Round-trip each padding shape through decode.
   assert(crypto::base64_decode("Zg==") == "f", "dec(Zg==)");
@@ -186,11 +207,13 @@ fn test_base64_decode_all_paddings() {
 
 // ── Base64url (RFC 4648 §5: `+/` → `-_`, no padding) ──────────────
 
+#test
 fn test_base64url_hello() {
   encoded = crypto::base64url_encode("hello world");
   assert(encoded == "aGVsbG8gd29ybGQ", "b64url(hello world)");
 }
 
+#test
 fn test_base64url_no_padding() {
   // base64url strips padding; verify each padding shape.
   assert(crypto::base64url_encode("f") == "Zg", "b64url(f) — no ==");
@@ -199,6 +222,7 @@ fn test_base64url_no_padding() {
   assert(crypto::base64url_encode("foob") == "Zm9vYg", "b64url(foob) — no ==");
 }
 
+#test
 fn test_base64url_substitutes_slash() {
   // The UTF-8 sequence "ÿÿÿ" (= 0xc3 0xbf × 3) encodes to "w7/Dv8O/"
   // in standard base64 — note the `/` characters at positions 2, 7.

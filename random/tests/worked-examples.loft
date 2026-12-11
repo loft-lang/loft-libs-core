@@ -36,6 +36,7 @@ fn wex_draw(r: RandStream) -> integer {
 // at the call site changed.  `seed_stream` answers a stream you own, and no other
 // call site can reach it.  Reach for the global for casual, throwaway randomness;
 // reach for a stream the moment reproducibility is a requirement.
+#test
 fn test_seeding_the_global_does_not_make_it_yours() {
   // Baseline: seed, take two draws, nothing else in between.
   random::rand_seed(42);
@@ -73,6 +74,7 @@ fn test_seeding_the_global_does_not_make_it_yours() {
 // is a store link, so a callee's draw advances the caller's stream: that is what
 // makes `r.get(...)` work as a method at all, and it means a helper that draws is
 // spending your sequence, not its own.
+#test
 fn test_assignment_forks_a_stream_but_a_parameter_shares_it() {
   r1 = random::seed_stream(9);
   r2 = r1;                                  // a COPY, taken before any draw
@@ -105,6 +107,7 @@ fn test_assignment_forks_a_stream_but_a_parameter_shares_it() {
 // noise, it shifts everything after it by a known amount — which is why a replay
 // that "drifted" is usually a draw someone added, not a broken seed, and why a
 // stream used for level generation should not be the one used for combat.
+#test
 fn test_every_draw_moves_the_stream_including_a_shuffle() {
   // Equal seeds replay exactly.
   a = random::seed_stream(3);

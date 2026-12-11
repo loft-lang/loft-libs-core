@@ -12,6 +12,7 @@ use arguments::*;
 // options, then `parse(argv)` returns a boolean (false on a usage error, see @ARG-004);
 // afterwards flags read through `has`, value options through `get`, and every
 // non-option word lands in `positionals` in order.  This SEQUENCE is the whole API.
+#test
 fn test_parse_lifecycle() {
   a = arguments::create("build", "1.0", "Compile a project");
   a.flag("v", "verbose", "Be verbose");
@@ -29,6 +30,7 @@ fn test_parse_lifecycle() {
 // value — it does NOT consume the following word, and it is NOT an error.  That
 // glued-only rule is exactly what separates `optional` from `option` (which always
 // wants a value) and from `flag` (which never takes one).
+#test
 fn test_optional_glued_only() {
   a = arguments::create("ls", "1.0", "List files");
   a.optional("c", "color", "WHEN", "Colorize the output");
@@ -49,6 +51,7 @@ fn test_optional_glued_only() {
 // `wants_help()` / `wants_version()` and renders `help()` / `version_text()`.  A
 // `--help` line also short-circuits the required-option check — GNU prints help
 // without validating — so it parses OK even when a mandatory option is missing.
+#test
 fn test_enable_help_optin() {
   a = arguments::create("myapp", "2.0", "A demo application");
   a.required("c", "config", "PATH", "Config file");
@@ -65,6 +68,7 @@ fn test_enable_help_optin() {
 // EVERY usage error surfaces: `parse` returns false, `ok()` is false, `error_msg()`
 // gives the GNU-style reason, and `try_help()` is the "Try '<prog> --help' …" hint to
 // print beside it.  A real program prints those two lines and exits non-zero.
+#test
 fn test_required_error_idiom() {
   a = arguments::create("deploy", "1.0", "Ship a build");
   a.required("t", "target", "HOST", "Where to deploy");

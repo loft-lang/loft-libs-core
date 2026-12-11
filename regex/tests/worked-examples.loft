@@ -24,6 +24,7 @@ use regex::*;
 // found" for a pattern that plainly matches.  That is why this library's
 // verbs are `search` / `split_on`, called subject-first on the text, and why it
 // has no free `find` / `split`: one would be reachable only through the qualifier.
+#test
 fn test_the_spelling_decides_which_library_you_called() {
   // The recommended form: subject-first, on the text.
   assert("abc123".search("[0-9]+") == 3, "search finds the digits at byte 3");
@@ -49,6 +50,7 @@ fn test_the_spelling_decides_which_library_you_called() {
 // an answer cannot index or slice until it is discharged (`?? -1`, `?`, a null
 // test) — the compiler is what keeps a null offset from counting from the END of
 // the text as a negative index would.
+#test
 fn test_the_offset_is_bytes_and_the_miss_is_null() {
   t = "héllo wörld";
   assert(len(t) == 11, "eleven characters");
@@ -79,6 +81,7 @@ fn test_the_offset_is_bytes_and_the_miss_is_null() {
 // quiet input and survives every test written against matching input.  If a
 // pattern comes from outside the program, prove it matches something known before
 // trusting a negative answer from it.
+#test
 fn test_a_broken_pattern_reports_a_miss_not_an_error() {
   good_miss = "abc".search("[0-9]+");     // valid pattern, no digits present
   broken = "abc".search("[");             // unclosed character class
@@ -101,6 +104,7 @@ fn test_a_broken_pattern_reports_a_miss_not_an_error() {
 // the case a caller usually gets wrong: a split that "failed" still gives you one
 // element, so testing the piece count for zero never fires, and code that assumes
 // two pieces reads the whole line as its first field.
+#test
 fn test_split_yields_the_gaps_including_the_empty_ones() {
   assert(wex_pieces("a,b,c") == "[a][b][c]", "the ordinary case: three pieces");
   assert(wex_pieces("a,b,") == "[a][b][]", "a TRAILING separator leaves an empty piece");
@@ -133,6 +137,7 @@ fn wex_count(input: text) -> integer {
 // no text and no span: `group(i)` answers null and the `Group`'s `start` / `end`
 // are -1.  A group that matched the EMPTY text is the other case — `""` with a
 // real span — and the two are told apart only because the first is null.
+#test
 fn test_a_group_that_did_not_take_part_is_null() {
   m = "ab".capture("a(x)?b") ?? panic("ab matches");
   assert(m.group(1) == null, "the optional group matched nothing: null");
@@ -151,6 +156,7 @@ fn test_a_group_that_did_not_take_part_is_null() {
 // slicing the subject with them gives exactly `text`.  `len` of the match counts
 // its characters, `size` its bytes — the same split `@RGX-002` describes for
 // `search`, now with both ends of the span in hand.
+#test
 fn test_offsets_are_bytes_on_code_point_boundaries() {
   t = "héllo wörld";
   m = t.capture("w.r") ?? panic("wör matches");
@@ -165,6 +171,7 @@ fn test_offsets_are_bytes_on_code_point_boundaries() {
 // function (a closure cannot cross a placed library), and none is needed: walk
 // `capture_all`, copy the gaps from the subject's own spans, and build the result.
 // Four lines, and nothing is copied twice — the gaps are slices, the match is a view.
+#test
 fn test_the_walk_idiom_replaces_a_callback() {
   s = "one two three";
   out = "";
@@ -181,6 +188,7 @@ fn test_the_walk_idiom_replaces_a_callback() {
 // stand for a group, `$0` for the whole match and `$$` for a dollar; a `{` in it is
 // a literal brace (in loft source it is written `{{`, because the SOURCE literal is
 // a format string, and the template the engine sees holds one brace).
+#test
 fn test_a_template_is_not_a_format_string() {
   assert("key=value".replace_on("(\\w+)=(\\w+)", "$2=$1") == "value=key", "groups by number");
   assert("a b".replace_on(" ", "{{") == "a{{b", "a brace is a brace");

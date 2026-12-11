@@ -31,6 +31,7 @@ use crypto::*;
 // `bytes_to_base64` / `base64_to_bytes` are the bridge to a `vector<u8>` — READ the
 // decoded vector (index it, iterate it, pass it on); never make it the left side of
 // `+=`, which corrupts after a later store allocation.
+#test
 fn test_hash_text_versus_bytes() {
   // The same input through both doors.
   text_in = "hello";
@@ -65,6 +66,7 @@ fn test_hash_text_versus_bytes() {
 // a peer that spelled it correctly ever sees the mismatch.  Malformed input never
 // halts: both producers answer "" and `ed25519_verify` answers false, so an unchecked
 // "" is a signature you never made.
+#test
 fn test_ed25519_sign_the_base64_of_the_message() {
   seed = "TM0Imyj/ltqdtsNG7BFOD1uKMZ81q6Yk2oz27U+4pvs=";   // RFC 8032 §7.1 TEST 2 seed
   pk = crypto::ed25519_public_key(seed);
@@ -101,6 +103,7 @@ fn test_ed25519_sign_the_base64_of_the_message() {
 // prefix, and a signature is the 64-byte raw `r || s` — not DER, which belongs to the
 // X.509 / PKCS#10 layer.  Feed a DER signature or an 0x04-prefixed key and you get
 // `false` / "" with nothing naming the reason, so check the three lengths.
+#test
 fn test_es256_deterministic_and_jose_shaped() {
   sk = crypto::ecdsa_p256_keygen();
   sk_bytes = crypto::base64_to_bytes(sk);
@@ -131,6 +134,7 @@ fn test_es256_deterministic_and_jose_shaped() {
 // when one PRK feeds several Expands, or when the PRK is itself the value you want
 // (HPKE does both); the one-shot is exactly those two composed.  An EMPTY base64 salt
 // does not mean "no salt": it selects the RFC 5869 all-zero salt.
+#test
 fn test_x25519_then_hkdf_makes_the_key() {
   // RFC 7748 §6.1, the Alice / Bob example.
   alice_sk = "dwdtCnMYpX08FsFyUbJmRd9ML4frwJkqsXf7pR25LCo=";
@@ -170,6 +174,7 @@ fn test_x25519_then_hkdf_makes_the_key() {
 // answers "" for every failure — bad key, wrong nonce, altered aad, tampered tag — and
 // "" is also what an authentic EMPTY plaintext answers.  Treat "" as failure and carry
 // emptiness some other way.
+#test
 fn test_aes256gcm_seal_open_and_the_empty_answer() {
   key = crypto::random_bytes(32);
   nonce = crypto::random_bytes(12);
@@ -215,6 +220,7 @@ fn test_aes256gcm_seal_open_and_the_empty_answer() {
 // against the RFC 7748 base point — the recipe below.  The `_deterministic` /
 // `_for_test` entry points exist only to pin the RFC 9180 vectors: they take the
 // ephemeral secret from the caller, so never reach for them in real code.
+#test
 fn test_hpke_transmit_enc_and_match_the_context() {
   // The CFRG RFC 9180 vector's recipient key pair.
   sk_r = "SXtFAmZM/qXVrws5k02sciQqdPhIBFHhrufWpTMgMz0=";
@@ -252,6 +258,7 @@ fn test_hpke_transmit_enc_and_match_the_context() {
 // with `hmac_sha256_verify`; never with `==`.  `==` stops at the first byte that differs,
 // so the time it takes tells whoever sends guesses how many leading bytes were right, and
 // a MAC can be found one byte at a time.  The length is not hidden (it is not the secret).
+#test
 fn test_check_a_mac_in_constant_time() {
   key = "server secret";
   body = "amount=10&to=alice";
@@ -269,6 +276,7 @@ fn test_check_a_mac_in_constant_time() {
 // store `sha256(pw)` or an HMAC of it: a guesser computes those billions of times a second,
 // while Argon2id costs 19 MiB and two passes per guess.  The stored text carries its own
 // salt and cost, so it is the only thing to keep, and two hashes of one password differ.
+#test
 fn test_store_a_password_hash_not_a_digest() {
   pw = "s3cret!";
   stored = crypto::password_hash(pw);
