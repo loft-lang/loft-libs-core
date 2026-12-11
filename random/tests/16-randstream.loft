@@ -10,6 +10,7 @@ fn main() {
   assert(a != b, "the stream advances through the receiver");
 }
 
+#test
 fn test_stream_in_range() {
   r = random::seed_stream(42);
   ok = true;
@@ -20,16 +21,19 @@ fn test_stream_in_range() {
   assert(ok, "get stays in [10, 20]");
 }
 
+#test
 fn test_stream_single_value() {
   r = random::seed_stream(1);
   assert(r.get(7, 7) == 7, "single-value range returns it");
 }
 
+#test
 fn test_stream_invalid_range() {
   r = random::seed_stream(1);
   assert(!r.get(10, 5), "lo > hi is null (the global rand contract)");
 }
 
+#test
 fn test_stream_reproducible() {
   r1 = random::seed_stream(99);
   a = r1.get(0, 1000000);
@@ -39,6 +43,7 @@ fn test_stream_reproducible() {
   assert(r2.get(0, 1000000) == b, "same seed: second draw matches");
 }
 
+#test
 fn test_streams_isolated() {
   // THE property the global tier cannot give: drawing from one stream never
   // perturbs another — interleaved draws equal the plain sequence.
@@ -56,6 +61,7 @@ fn test_streams_isolated() {
   assert(i1 == p1 && i2 == p2 && i3 == p3, "streams are isolated");
 }
 
+#test
 fn test_streams_decorrelated() {
   a = random::seed_stream(1);
   b = random::seed_stream(2);
@@ -66,6 +72,7 @@ fn test_streams_decorrelated() {
   assert(diff, "different seeds give different streams");
 }
 
+#test
 fn test_stream_negative_seed() {
   a = random::seed_stream(-12345);
   v = a.get(0, 100);
@@ -74,6 +81,7 @@ fn test_stream_negative_seed() {
   assert(b.get(0, 100) == v, "and reproducible");
 }
 
+#test
 fn test_stream_indices_permutation() {
   r = random::seed_stream(42);
   n = 20;
@@ -86,11 +94,13 @@ fn test_stream_indices_permutation() {
   }
 }
 
+#test
 fn test_stream_indices_zero() {
   r = random::seed_stream(1);
   assert(len(r.indices(0)) == 0, "n = 0 is empty");
 }
 
+#test
 fn test_stream_indices_reproducible() {
   r1 = random::seed_stream(123);
   a = r1.indices(8);
@@ -101,6 +111,7 @@ fn test_stream_indices_reproducible() {
   assert(same, "seeded indices reproducible");
 }
 
+#test
 fn test_stream_vs_global_independent() {
   // a stream is untouched by the GLOBAL generator and vice versa
   r1 = random::seed_stream(31);

@@ -13,6 +13,7 @@
 
 use crypto::*;
 
+#test
 fn test_random_bytes_length_32() {
   out = crypto::random_bytes(32);
   assert(out != "", "random_bytes(32) must be non-empty");
@@ -21,6 +22,7 @@ fn test_random_bytes_length_32() {
   assert(n == 44, "random_bytes(32) must encode to 44 base64 chars, got {n}");
 }
 
+#test
 fn test_random_bytes_length_12() {
   out = crypto::random_bytes(12);
   // 12 bytes → ceil(12/3)=4 base64 groups → 16 chars.
@@ -28,6 +30,7 @@ fn test_random_bytes_length_12() {
   assert(n == 16, "random_bytes(12) must encode to 16 base64 chars, got {n}");
 }
 
+#test
 fn test_random_bytes_length_1() {
   out = crypto::random_bytes(1);
   // 1 byte → 1 base64 group with two pad chars → 4 chars.
@@ -35,6 +38,7 @@ fn test_random_bytes_length_1() {
   assert(n == 4, "random_bytes(1) must encode to 4 base64 chars, got {n}");
 }
 
+#test
 fn test_random_bytes_two_calls_differ() {
   // Two 32-byte CSPRNG draws colliding has probability ~2^-256.
   a = crypto::random_bytes(32);
@@ -42,11 +46,13 @@ fn test_random_bytes_two_calls_differ() {
   assert(a != b, "two random_bytes(32) draws must differ");
 }
 
+#test
 fn test_random_bytes_zero_is_empty() {
   out = crypto::random_bytes(0);
   assert(out == "", "random_bytes(0) must be empty");
 }
 
+#test
 fn test_random_bytes_length_300() {
   // > 256 bytes exercises chunked CSPRNG reads (e.g. WASI random_get chunks).
   out = crypto::random_bytes(300);
@@ -57,6 +63,7 @@ fn test_random_bytes_length_300() {
   assert(len(raw) == 300, "random_bytes(300) must decode to 300 bytes, got {len(raw)}");
 }
 
+#test
 fn test_random_bytes_negative_is_empty() {
   out = crypto::random_bytes(-5);
   assert(out == "", "random_bytes(-5) must be empty");

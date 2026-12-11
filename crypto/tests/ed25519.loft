@@ -22,6 +22,7 @@ use crypto::*;
 
 // ── RFC 8032 TEST 1 (empty message) ──────────────────────────────────
 
+#test
 fn test_ed25519_rfc8032_test1_public_key() {
   sk = "nWGxne/9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A=";
   pk = crypto::ed25519_public_key(sk);
@@ -29,6 +30,7 @@ fn test_ed25519_rfc8032_test1_public_key() {
          "ed25519 RFC8032 test1 public key: {pk}");
 }
 
+#test
 fn test_ed25519_rfc8032_test1_sign() {
   sk = "nWGxne/9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A=";
   msg = ""; // empty message
@@ -37,6 +39,7 @@ fn test_ed25519_rfc8032_test1_sign() {
          "ed25519 RFC8032 test1 signature: {sig}");
 }
 
+#test
 fn test_ed25519_rfc8032_test1_verify() {
   pk = "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=";
   msg = "";
@@ -47,6 +50,7 @@ fn test_ed25519_rfc8032_test1_verify() {
 
 // ── RFC 8032 TEST 2 (1-byte message) ─────────────────────────────────
 
+#test
 fn test_ed25519_rfc8032_test2_public_key() {
   sk = "TM0Imyj/ltqdtsNG7BFOD1uKMZ81q6Yk2oz27U+4pvs=";
   pk = crypto::ed25519_public_key(sk);
@@ -54,6 +58,7 @@ fn test_ed25519_rfc8032_test2_public_key() {
          "ed25519 RFC8032 test2 public key: {pk}");
 }
 
+#test
 fn test_ed25519_rfc8032_test2_sign() {
   sk = "TM0Imyj/ltqdtsNG7BFOD1uKMZ81q6Yk2oz27U+4pvs=";
   msg = "cg=="; // 0x72
@@ -62,6 +67,7 @@ fn test_ed25519_rfc8032_test2_sign() {
          "ed25519 RFC8032 test2 signature: {sig}");
 }
 
+#test
 fn test_ed25519_rfc8032_test2_verify() {
   pk = "PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw=";
   msg = "cg==";
@@ -72,6 +78,7 @@ fn test_ed25519_rfc8032_test2_verify() {
 
 // ── Tamper rejection: a flipped signature byte must fail ──────────────
 
+#test
 fn test_ed25519_verify_rejects_tampered_signature() {
   pk = "PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw=";
   msg = "cg==";
@@ -83,6 +90,7 @@ fn test_ed25519_verify_rejects_tampered_signature() {
 
 // ── Wrong-message rejection ───────────────────────────────────────────
 
+#test
 fn test_ed25519_verify_rejects_wrong_message() {
   pk = "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=";
   // Test 1's signature is over the EMPTY message; verifying it over a
@@ -95,6 +103,7 @@ fn test_ed25519_verify_rejects_wrong_message() {
 
 // ── Malformed input is loft-safe (no panic) ───────────────────────────
 
+#test
 fn test_ed25519_malformed_input_is_safe() {
   // Wrong-length secret → empty string, not a halt.
   empty_pk = crypto::ed25519_public_key("dG9vc2hvcnQ="); // "tooshort", 8 bytes

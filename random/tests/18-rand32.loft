@@ -14,6 +14,7 @@ fn main() {
 }
 
 // seed 7: the first eight dice, and the first four 31-bit draws of a fresh stream.
+#test
 fn test_known_dice() {
   r = random::seed32(7);
   got = "";
@@ -21,6 +22,7 @@ fn test_known_dice() {
   assert(got == "3,3,5,6,3,2,5,1,", "seed 7 dice, got {got}");
 }
 
+#test
 fn test_known_bits31() {
   r = random::seed32(7);
   assert(r.bits31() == 900548384, "first 31-bit draw");
@@ -30,6 +32,7 @@ fn test_known_bits31() {
 }
 
 // The widest range a non-null i32 allows, from a negative seed.
+#test
 fn test_known_widest_range() {
   r = random::seed32(-1);
   assert(r.get32(-2147483647, 2147483647) == -1669793892, "first");
@@ -38,6 +41,7 @@ fn test_known_widest_range() {
 }
 
 // 24 bits over 2^24: 0.4193505048751831 is 7035369 / 16777216, exact in a single.
+#test
 fn test_known_unit() {
   r = random::seed32(7);
   u = r.unit32();
@@ -46,6 +50,7 @@ fn test_known_unit() {
 }
 
 // The shared generator starts at seed 12345; reseeding replays it.
+#test
 fn test_shared_generator() {
   random::rand32_seed(12345);
   got = "";
@@ -57,6 +62,7 @@ fn test_shared_generator() {
   assert(again == "4,9,0,5,6,5,", "seed 42, got {again}");
 }
 
+#test
 fn test_empty_range_is_null() {
   r = random::seed32(1);
   assert(!r.get32(10, 5), "lo > hi is null");
@@ -65,6 +71,7 @@ fn test_empty_range_is_null() {
 }
 
 // Assigning copies the stream (both replay); every value of a small range turns up.
+#test
 fn test_copy_replays_and_range_is_covered() {
   r1 = random::seed32(99);
   r2 = r1;
@@ -81,6 +88,7 @@ fn test_copy_replays_and_range_is_covered() {
   for c in seen { assert(c > 60, "each of five values near 100 of 500, got {seen}"); }
 }
 
+#test
 fn test_unit_in_range() {
   r = random::seed32(5);
   ok = true;
@@ -91,6 +99,7 @@ fn test_unit_in_range() {
   assert(ok, "unit32 stays in [0, 1)");
 }
 
+#test
 fn test_indices32_is_a_permutation() {
   r = random::seed32(3);
   p = r.indices32(20);
@@ -103,6 +112,7 @@ fn test_indices32_is_a_permutation() {
 }
 
 // A platform seed is a non-negative number where the platform has a source, else null.
+#test
 fn test_seed_hw() {
   s = random::seed_hw();
   if s != null {

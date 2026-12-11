@@ -50,16 +50,19 @@ fn main() {
   assert(mparts == "x.y.z.", "method split_on pieces (got {mparts})");
 }
 
+#test
 fn test_matches_method() {
   assert("abc123".matches("[0-9]+"), "digits present");
   assert(!"xyz".matches("[0-9]+"), "no digits");
 }
 
+#test
 fn test_search_method() {
   assert("hello world".search("world") == 6, "world at offset 6");
   assert(!"hello there".search("world"), "no world -> null");
 }
 
+#test
 fn test_split_on_method() {
   out = "";
   n = 0;
@@ -71,6 +74,7 @@ fn test_split_on_method() {
   assert(out == "one.two.three.", "split on ' +' (got {out})");
 }
 
+#test
 fn test_free_functions() {
   // the pattern-first free forms still work
   assert("abc123".search("[0-9]+") == 3, "search");
@@ -82,12 +86,14 @@ fn test_free_functions() {
   assert(c == 2, "split_on count");
 }
 
+#test
 fn test_invalid_pattern_safe() {
   assert(!"x".matches("("), "invalid -> no match");
   assert(!"x".search("["), "invalid -> null find");
 }
 
 // An empty match steps one CHARACTER: a multi-byte one is neither split nor written twice.
+#test
 fn test_an_empty_match_steps_a_whole_character() {
   a = "é".replace_on("x*", "-");
   assert(a == "-é-", "one two-byte character: {a}");
@@ -109,6 +115,7 @@ fn test_an_empty_match_steps_a_whole_character() {
 // where the first ended the process with a stack overflow and then was given up on.  A match
 // that would need more room than the matcher allows itself is given up on — it answers no
 // match — and the next match is unaffected.
+#test
 fn test_a_long_input_matches_and_does_not_overflow() {
   long = "";
   for _ in 0..100000 { long += "ab"; }
@@ -127,6 +134,7 @@ fn test_a_long_input_matches_and_does_not_overflow() {
 // Guards the finding written up in doc/security/2026-11-regex-small-stack-overflow.md.
 // The answers the recursive matcher gave, kept: what a repetition takes and gives back, with
 // each group's span.  Hand-computed, leftmost match first, greedy longest and lazy shortest.
+#test
 fn test_what_a_repetition_takes_and_gives_back() {
   m = "aaaa".capture("(a+)(a+)");
   assert("{m.group(1)}" == "aaa" && "{m.group(2)}" == "a", "greedy takes all but one: {m.group(1)} {m.group(2)}");
@@ -152,6 +160,7 @@ fn test_what_a_repetition_takes_and_gives_back() {
 // Guards the finding written up in doc/security/2026-11-regex-input-cut-at-nul.md.
 // A text may hold a NUL byte, and the input is matched to its end, not to the NUL: a
 // pattern that vets a whole text (`^…$`) must see the part after one.
+#test
 fn test_the_input_is_matched_past_a_nul() {
   assert("abc".matches("^[a-z0-9]+$"), "the plain text matches");
   assert(!"abc\0<script>".matches("^[a-z0-9]+$"), "a NUL does not end the vetted text");

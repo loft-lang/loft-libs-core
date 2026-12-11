@@ -96,11 +96,13 @@ fn repeat_word(n: integer) -> text {
 }
 
 // ============================ S0.1 scaffold ============================
+#test
 fn test_scaffold() {
   assert(zttext_version() == "0.1.7", "zttext_version answers the manifest's version");
 }
 
 // ============================ S0.2 materialise + length ============================
+#test
 fn test_materialise() {
   d = doc_from_text("hello world", 0);
   assert(materialise(d) == "hello world", "materialise a single piece");
@@ -116,6 +118,7 @@ fn test_materialise() {
 }
 
 // ============================ S0.3 locate + inverse ============================
+#test
 fn test_locate() {
   d = doc_from_text("abcdef", 0);
   d = insert_text(d, 3, "XY", 0);   // "abcXYdef", pieces [abc][XY][def]
@@ -129,6 +132,7 @@ fn test_locate() {
 }
 
 // ============================ S0.4/S0.5/S0.5b edits vs reference (I2) ============================
+#test
 fn test_edit_reference() {
   d = doc_from_text("the quick brown fox", 0);
   rc = ref_chars("the quick brown fox");
@@ -176,6 +180,7 @@ fn test_edit_reference() {
 }
 
 // ============================ S0.6 transactions ============================
+#test
 fn test_transactions() {
   d = doc_from_text("abcdef", 0);
   ops: vector<Op> = [];
@@ -192,6 +197,7 @@ fn test_transactions() {
 }
 
 // ============================ S0.7 invert / undo (I1) ============================
+#test
 fn test_undo() {
   d0 = doc_from_text("hello world", 0);
   d0 = set_style(d0, 0, 5, 1);   // "hello" style 1, " world" style 0 — a multi-style base
@@ -220,6 +226,7 @@ fn test_undo() {
 }
 
 // ============================ S0.8 measurer + style + resolver ports ============================
+#test
 fn test_measurer() {
   st = default_style();
   assert(mono_measure("abc", st) == 3.0, "mono: 3 chars × 1.0 = 3.0");
@@ -236,6 +243,7 @@ fn test_measurer() {
 }
 
 // ============================ S1.2 segmentation ============================
+#test
 fn test_seg() {
   toks = seg(doc_from_text("hello world", 0));
   assert(len(toks) == 3, "hello world → 3 tokens [W,G,W]");
@@ -249,6 +257,7 @@ fn test_seg() {
 }
 
 // ============================ S1.3 token width ============================
+#test
 fn test_token_width() {
   d = doc_from_text("hello world", 0);
   toks = seg(d);
@@ -257,6 +266,7 @@ fn test_token_width() {
 }
 
 // ============================ S1.4 greedy line breaking ============================
+#test
 fn test_lines_greedy() {
   d = doc_from_text("aa bb cc", 0);   // tokens: aa=0 G=1 bb=2 G=3 cc=4
   toks = seg(d);
@@ -270,6 +280,7 @@ fn test_lines_greedy() {
 }
 
 // ============================ S1.5 flow layout → exact BoxSet (I3) ============================
+#test
 fn test_flow_layout_exact() {
   d = doc_from_text("hello world", 0);
   bs = flow_layout(d, default_resolver, mono_measure, 100.0);
@@ -299,6 +310,7 @@ fn test_flow_layout_exact() {
 // The per-line char spans a document breaks into — the determinism layer (§8.22) the screen
 // renderer (D2) paints one element per and the PDF emitter (E) paginates from. Golden on a known
 // paragraph, and PROVEN pure: identical inputs → an identical assignment, field-for-field.
+#test
 fn test_line_assignment() {
   d = doc_from_text("aa bb cc", 0);   // at W=5 (mono, size 1): "aa bb" | "cc" (break glue dropped)
   la = line_assignment(d, default_resolver, mono_measure, 5.0);
@@ -321,6 +333,7 @@ fn test_line_assignment() {
 }
 
 // ============================ S1.5b box-per-run (multi-style word) ============================
+#test
 fn test_flow_layout_runs() {
   d = doc_from_text("hello", 0);
   d = set_style(d, 0, 3, 1);   // "hel" style 1, "lo" style 0 — one word, two style-runs
@@ -333,6 +346,7 @@ fn test_flow_layout_runs() {
 }
 
 // ============================ S1.6 render dump (golden) + I2 piece-blind ============================
+#test
 fn test_render_and_piece_blind() {
   d = doc_from_text("ab cd", 0);
   bs = flow_layout(d, default_resolver, mono_measure, 100.0);
@@ -352,6 +366,7 @@ fn test_render_and_piece_blind() {
 }
 
 // ============================ S2.1/S2.2 hit-test → box → anchor (I4) ============================
+#test
 fn test_hit_test() {
   d = doc_from_text("hello world", 0);
   bs = flow_layout(d, default_resolver, mono_measure, 100.0);   // [0,5) [5,6) [6,11), all y[0,1)
@@ -367,6 +382,7 @@ fn test_hit_test() {
 }
 
 // ============================ S2.3 selection = κ-intersection (I4) ============================
+#test
 fn test_selection() {
   d = doc_from_text("hello world", 0);
   bs = flow_layout(d, default_resolver, mono_measure, 100.0);
@@ -377,6 +393,7 @@ fn test_selection() {
 }
 
 // ============================ S2.4 word / line ============================
+#test
 fn test_word_line() {
   d = doc_from_text("the quick fox", 0);
   w = word_at(d, 5);   assert((w.0 == 4) && (w.1 == 9), "double-click in 'quick' → word [4,9)");
@@ -388,6 +405,7 @@ fn test_word_line() {
 }
 
 // ============================ S2.5 BiDi selection — geometry-free Sel (I4) ============================
+#test
 fn test_bidi_selection() {
   // A hand-placed BiDi line (visual reorder ψ is proven in S4.5; here Sel's geometry-freedom
   // is the point). Logical: "one" [0,3) LTR · an RTL run [3,7) whose 4 chars are placed
@@ -424,6 +442,7 @@ fn check_diff(d0: Doc, d1: Doc, w: float, label: text) -> integer {
 }
 
 // ============================ S3.1/S3.3 incremental == full, diverse edits (I5) ============================
+#test
 fn test_incremental() {
   base = "alpha beta gamma delta epsilon zeta";   // wraps to 5 lines at W=10
   d = doc_from_text(base, 0);
@@ -460,6 +479,7 @@ fn test_incremental() {
 }
 
 // ============================ S3.4 caret maps through τ ============================
+#test
 fn test_caret_map() {
   ins_before: vector<Op> = []; ins_before += [ Ins { at: 0, str: "AB", style: 0 } ];
   assert(map_anchor(6, (ins_before[0]?)) == 8, "insert before the caret shifts it right (+2)");
@@ -485,6 +505,7 @@ fn test_caret_map() {
 }
 
 // ============================ S3.5 single-letter typing, bounded recompute (I7 preview) ============================
+#test
 fn test_typing_bounded() {
   // a many-line document; a single-char edit late in it must recompute only a bounded tail
   base = "";
@@ -505,6 +526,7 @@ fn test_typing_bounded() {
 }
 
 // ============================ S4.1 per-line heights, varied-style stacking ============================
+#test
 fn test_line_heights() {
   d = doc_from_text("x y z", 0);
   d = set_style(d, 2, 3, 1);   // "y" → style 1 (size 2 via demo_resolver: a TALLER line)
@@ -519,6 +541,7 @@ fn test_line_heights() {
 }
 
 // ============================ S4.2/S4.3 pagination + break-point index π + seek (I6) ============================
+#test
 fn test_pagination() {
   d = doc_from_text("alpha beta gamma delta epsilon zeta", 0);   // 5 lines at W=10
   w = 10.0;
@@ -544,6 +567,7 @@ fn test_pagination() {
 }
 
 // ============================ S4.4 local π invalidation on edit ============================
+#test
 fn test_pagination_invalidation() {
   d = doc_from_text("alpha beta gamma delta epsilon zeta", 0);
   w = 10.0;
@@ -560,6 +584,7 @@ fn test_pagination_invalidation() {
 }
 
 // ============================ S4.5 BiDi placement — the ψ reorder (completes BiDi, I4) ============================
+#test
 fn test_bidi_placement() {
   d = doc_from_text("aa bb cc dd", 0);
   d = set_style(d, 3, 8, 1);   // "bb cc" (incl. the space) → dir 1 (RTL run)
@@ -577,6 +602,7 @@ fn test_bidi_placement() {
 }
 
 // ============================ S4.6 justification (glue stretch) ============================
+#test
 fn test_justify() {
   // A paragraph that wraps to two lines: the FIRST line (not last) justifies to W; the last
   // line of the paragraph stays ragged (correct typography).
@@ -590,6 +616,7 @@ fn test_justify() {
 }
 
 // ============================ S4.7 user-directed hyphenation ([-] → soft hyphen) ============================
+#test
 fn test_hyphenation() {
   // [-] ↔ U+00AD round-trip; the notation encodes to ONE invisible character
   enc = encode_shy("hy[-]phen");
@@ -635,6 +662,7 @@ fn test_hyphenation() {
 }
 
 // ============================ S5.1 work counters ============================
+#test
 fn test_work_counters() {
   d = doc_from_text("alpha beta gamma", 0);
   c = Counter { n: 0 };
@@ -645,6 +673,7 @@ fn test_work_counters() {
 }
 
 // ============================ S5.2 keystroke cost ⟂ document size (I7) ============================
+#test
 fn test_keystroke_independent() {
   w = 12.0;
   tail = "the quick brown fox jumps";
@@ -669,6 +698,7 @@ fn test_keystroke_independent() {
 }
 
 // ============================ S5.3 viewport virtualisation ============================
+#test
 fn test_viewport() {
   w = 12.0;
   ph = 5.0;
@@ -686,6 +716,7 @@ fn test_viewport() {
 }
 
 // ============================ S5.4 incremental compaction (probe P3) ============================
+#test
 fn test_compaction() {
   d = doc_from_text("abcdefghij", 0);
   for k in 0..9 { d = set_style(d, k, k + 1, 0); }   // fragment into contiguous same-style pieces
@@ -710,6 +741,7 @@ fn test_compaction() {
 }
 
 // ============================ Document page surface — multi-column flow ============================
+#test
 fn test_multicolumn() {
   d = doc_from_text("a b c d e f", 0);   // 6 one-char words at char 0,2,4,6,8,10
   g = PageGeom { width: 3.0, height: 2.0, margin_left: 0.0, margin_right: 0.0, margin_top: 0.0, margin_bottom: 0.0, columns: 2, gutter: 1.0 };
@@ -733,6 +765,7 @@ fn test_multicolumn() {
 }
 
 // ============================ #2 fix — line/justify respect columns, not absolute y ============================
+#test
 fn test_multicolumn_lines() {
   // Two columns' k-th lines share a y; line_boxes must not merge them.
   d = doc_from_text("a b c d e f", 0);
@@ -757,6 +790,7 @@ fn test_multicolumn_lines() {
 }
 
 // ============================ paragraphs — newline breaks, spacing, ragged last line ============================
+#test
 fn test_paragraphs() {
   d = doc_from_text("one two\nthree four", 0);
   // the newline segments as its OWN paragraph-break token, not glued into a word
@@ -784,6 +818,7 @@ fn test_paragraphs() {
 }
 
 // ============================ free_span — the steer-around-images primitive ============================
+#test
 fn test_free_span() {
   none: vector<PlacedImage> = [];
   f0 = free_span(0.0, 10.0, 0.0, 1.0, none);
@@ -817,6 +852,7 @@ fn test_free_span() {
 }
 
 // ============================ page image — text steers around a fixed rect ============================
+#test
 fn test_page_image() {
   pg: vector<PlacedImage> = []; pg += [ PlacedImage { x: 0.0, y: 0.0, w: 4.0, h: 2.0, id: 7 } ];
   nf: vector<FlowImage> = [];
@@ -833,6 +869,7 @@ fn test_page_image() {
 }
 
 // ============================ in-text images — left-flow / full / right-flow ============================
+#test
 fn test_intext_images() {
   nf: vector<PlacedImage> = [];
   // FULL: a full-width block; text resumes below (narrow region so 'cc' starts the next line)
@@ -867,6 +904,7 @@ fn box_by_ks(boxes: vector<Box>, ks: integer) -> Box {
 }
 
 // ============================ multi-column page + images ============================
+#test
 fn test_page_columns() {
   // 1. regression — with no images, layout_page_columns == layout_columns exactly
   dr = doc_from_text("alpha beta gamma delta epsilon zeta eta theta", 0);
@@ -899,6 +937,7 @@ fn test_page_columns() {
 }
 
 // ============================ sub-word selection (character-precise rects) ============================
+#test
 fn test_sel_rects() {
   d = doc_from_text("hello world", 0);
   bs = flow_layout(d, default_resolver, mono_measure, 100.0);   // hello[0,5]x0 · sp[5,6]x5 · world[6,11]x6
@@ -913,6 +952,7 @@ fn test_sel_rects() {
 }
 
 // ============================ full-column justify (old-school last-line fill) ============================
+#test
 fn test_justify_last() {
   d = doc_from_text("aa bb cc", 0);   // one line, natural width 8, in a 10-wide column
   layout = flow_layout_full(d, default_resolver, mono_measure, 10.0);
@@ -924,6 +964,7 @@ fn test_justify_last() {
 }
 
 // ============================ justify respects an image edge (line.right) ============================
+#test
 fn test_justify_beside_image() {
   d = doc_from_text("aa bb cc dd ee ff", 0);
   rgt: vector<FlowImage> = []; rgt += [ FlowImage { at: 0, mode: IMG_RIGHT, w: 3.0, h: 2.0, id: 1 } ];
@@ -938,6 +979,7 @@ fn test_justify_beside_image() {
 // ============================ RenderSink: render_commands (golden, D2) ============================
 // The reusable engine sink protocol — LINE| per laid line, BOX| per glyph-box — must be exact and
 // backend-stable (it is what the browser DOM sink and the native/PDF sinks all paint from).
+#test
 fn test_render_commands_golden() {
   d = doc_from_text("the quick brown fox\njumps over", 0);
   l = flow_layout_full(d, default_resolver, mono_measure, 8.0);

@@ -42,6 +42,7 @@ const PT     = "QmVhdXR5IGlzIHRydXRoLCB0cnV0aCBiZWF1dHk=";
 const CT     = "5dhM1THPtYMJbnz6lkG9MHnPOpHNqBPFLetfUSvpkxmApB3hJaklza2FnVt6";
 
 // Deterministic Encap(pkR, skEm) must yield the vector's enc AND shared_secret.
+#test
 fn test_hpke_encap_matches_vector() {
   (shared, enc) = crypto::hpke_encap_deterministic_for_test(PK_R, SK_E);
   assert(enc == ENC, "HPKE Encap enc must match vector: got {enc}");
@@ -49,6 +50,7 @@ fn test_hpke_encap_matches_vector() {
 }
 
 // KeySchedule(shared_secret, info) must yield the vector's key and base_nonce.
+#test
 fn test_hpke_key_schedule_matches_vector() {
   (key, nonce) = crypto::hpke_key_schedule_base_for_test(SHARED, INFO);
   assert(key == KEY, "HPKE key must match vector: got {key}");
@@ -56,6 +58,7 @@ fn test_hpke_key_schedule_matches_vector() {
 }
 
 // SealBase (deterministic) must produce the vector's enc and ciphertext.
+#test
 fn test_hpke_seal_base_matches_vector() {
   sealed = crypto::hpke_seal_base_deterministic(PK_R, SK_E, INFO, AAD, PT);
   assert(sealed.enc == ENC, "HPKE seal enc must match vector: got {sealed.enc}");
@@ -63,12 +66,14 @@ fn test_hpke_seal_base_matches_vector() {
 }
 
 // OpenBase must recover the vector's plaintext from enc + ciphertext.
+#test
 fn test_hpke_open_base_recovers_plaintext() {
   pt = crypto::hpke_open_base(SK_R, ENC, INFO, AAD, CT);
   assert(pt == PT, "HPKE open must recover the vector plaintext: got {pt}");
 }
 
 // A tampered ciphertext must fail authentication and open to "".
+#test
 fn test_hpke_open_base_rejects_tampered_ciphertext() {
   // The vector ct with its final tag byte flipped (last base64 char changed).
   tampered = "5dhM1THPtYMJbnz6lkG9MHnPOpHNqBPFLetfUSvpkxmApB3hJaklza2FnVt5";
@@ -77,6 +82,7 @@ fn test_hpke_open_base_rejects_tampered_ciphertext() {
 }
 
 // Wrong AAD must fail authentication and open to "".
+#test
 fn test_hpke_open_base_rejects_wrong_aad() {
   out = crypto::hpke_open_base(SK_R, ENC, INFO, "d3JvbmctYWFk", CT);
   assert(out == "", "HPKE open must reject a changed AAD (empty result): got {out}");
@@ -84,6 +90,7 @@ fn test_hpke_open_base_rejects_wrong_aad() {
 
 // Randomised seal -> open round trip: a fresh ephemeral key each call, recovered
 // by the matching recipient secret.  Exercises the non-deterministic path.
+#test
 fn test_hpke_seal_open_round_trip() {
   sealed = crypto::hpke_seal_base(PK_R, INFO, AAD, PT);
   assert(sealed.enc != "", "randomised HPKE seal must produce an enc");
@@ -95,6 +102,7 @@ fn test_hpke_seal_open_round_trip() {
 }
 
 // A non-recipient secret key must NOT recover the plaintext.
+#test
 fn test_hpke_open_base_wrong_recipient_fails() {
   // skEm is a valid X25519 scalar but not the recipient — decap yields a
   // different shared secret, so the AEAD tag fails.

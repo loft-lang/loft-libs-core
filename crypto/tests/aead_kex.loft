@@ -20,6 +20,7 @@ use crypto::*;
 //   bob_pub    = de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f
 //   shared K   = 4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742
 
+#test
 fn test_x25519_rfc7748_alice_derives_shared() {
   alice_priv = "dwdtCnMYpX08FsFyUbJmRd9ML4frwJkqsXf7pR25LCo=";
   bob_pub = "3p7bfXt9wbTTW2HC7OQ1Nz+DQ8hbeGdNrfx+FG+IK08=";
@@ -28,6 +29,7 @@ fn test_x25519_rfc7748_alice_derives_shared() {
          "x25519 RFC7748 Alice shared secret: {shared}");
 }
 
+#test
 fn test_x25519_rfc7748_bob_derives_same_shared() {
   bob_priv = "XasIfmJKikt54X+Lg4AO5m87sSkmGLb9HC+LJ/+I4Os=";
   alice_pub = "hSDwCYkwp1R0i33ctD73Wg2/Og0mOBr066SpjqqbTmo=";
@@ -36,6 +38,7 @@ fn test_x25519_rfc7748_bob_derives_same_shared() {
          "x25519 RFC7748 Bob shared secret: {shared}");
 }
 
+#test
 fn test_x25519_both_sides_agree() {
   // The defining ECDH property: dh(a, B) == dh(b, A).
   alice_priv = "dwdtCnMYpX08FsFyUbJmRd9ML4frwJkqsXf7pR25LCo=";
@@ -47,6 +50,7 @@ fn test_x25519_both_sides_agree() {
   assert(a == b, "x25519 both sides must agree: {a} vs {b}");
 }
 
+#test
 fn test_x25519_malformed_input_is_safe() {
   // Wrong-length secret → "" rather than a halt.
   empty = crypto::x25519_dh("dG9vc2hvcnQ=", "3p7bfXt9wbTTW2HC7OQ1Nz+DQ8hbeGdNrfx+FG+IK08=");
@@ -63,6 +67,7 @@ fn test_x25519_malformed_input_is_safe() {
 //           OKM = 8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec345
 //                 4e5f3c738d2d9d201395faa4b61a96c8
 
+#test
 fn test_hkdf_sha256_rfc5869_case1() {
   salt = "AAECAwQFBgcICQoLDA==";
   ikm = "CwsLCwsLCwsLCwsLCwsLCwsLCwsLCw==";
@@ -72,6 +77,7 @@ fn test_hkdf_sha256_rfc5869_case1() {
          "hkdf RFC5869 case1 OKM: {okm}");
 }
 
+#test
 fn test_hkdf_sha256_rfc5869_case3_empty_salt_info() {
   ikm = "CwsLCwsLCwsLCwsLCwsLCwsLCwsLCw==";
   // Empty base64 salt selects the RFC 5869 §2.2 all-zero salt; empty info.
@@ -80,6 +86,7 @@ fn test_hkdf_sha256_rfc5869_case3_empty_salt_info() {
          "hkdf RFC5869 case3 OKM: {okm}");
 }
 
+#test
 fn test_hkdf_sha256_excessive_length_is_safe() {
   salt = "AAECAwQFBgcICQoLDA==";
   ikm = "CwsLCwsLCwsLCwsLCwsLCwsLCwsLCw==";
@@ -97,6 +104,7 @@ fn test_hkdf_sha256_excessive_length_is_safe() {
 //   ct  = e27abdd2d2a53d2f136b
 //   tag = 9a4a2579529301bcfb71c78d4060f52c
 
+#test
 fn test_aes256gcm_seal_matches_wycheproof_tc91() {
   key = "kqzj40jNghCSzZIao1RjdCmatGIJaRvCi4dS0X8SPCA=";
   nonce = "ABEiM0RVZneImaq7";
@@ -108,6 +116,7 @@ fn test_aes256gcm_seal_matches_wycheproof_tc91() {
          "aes256gcm seal must match Wycheproof tc91: {sealed}");
 }
 
+#test
 fn test_aes256gcm_open_round_trips_wycheproof_tc91() {
   key = "kqzj40jNghCSzZIao1RjdCmatGIJaRvCi4dS0X8SPCA=";
   nonce = "ABEiM0RVZneImaq7";
@@ -118,6 +127,7 @@ fn test_aes256gcm_open_round_trips_wycheproof_tc91() {
          "aes256gcm open must recover the Wycheproof tc91 plaintext: {plaintext}");
 }
 
+#test
 fn test_aes256gcm_open_rejects_tampered_tag() {
   key = "kqzj40jNghCSzZIao1RjdCmatGIJaRvCi4dS0X8SPCA=";
   nonce = "ABEiM0RVZneImaq7";
@@ -128,6 +138,7 @@ fn test_aes256gcm_open_rejects_tampered_tag() {
   assert(out == "", "aes256gcm open must reject a tampered tag (empty result)");
 }
 
+#test
 fn test_aes256gcm_open_rejects_wrong_aad() {
   key = "kqzj40jNghCSzZIao1RjdCmatGIJaRvCi4dS0X8SPCA=";
   nonce = "ABEiM0RVZneImaq7";
@@ -137,6 +148,7 @@ fn test_aes256gcm_open_rejects_wrong_aad() {
   assert(out == "", "aes256gcm open must reject a changed AAD");
 }
 
+#test
 fn test_aes256gcm_seal_open_round_trip() {
   // A fresh key + nonce from the CSPRNG, then seal/open arbitrary data.
   key = crypto::random_bytes(32);
@@ -149,6 +161,7 @@ fn test_aes256gcm_seal_open_round_trip() {
   assert(opened == plaintext, "aes256gcm round-trip must recover the plaintext: {opened}");
 }
 
+#test
 fn test_aes256gcm_malformed_input_is_safe() {
   // Wrong-length key → "" rather than a halt.
   nonce = "ABEiM0RVZneImaq7";

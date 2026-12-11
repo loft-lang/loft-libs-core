@@ -25,6 +25,7 @@ fn main() {
 
 // --- capture: the first match with its groups ---
 
+#test
 fn test_capture_groups() {
   m = "key=value".capture("^(\\w+)=(.+)$") ?? panic("the line matches");
   assert(m.text == "key=value" and m.start == 0 and m.end == 9, "the whole match is group 0: {m.text} {m.start}..{m.end}");
@@ -65,6 +66,7 @@ fn test_capture_groups() {
   assert(s.text == "" and s.start == 0 and s.end == 0, "an empty match at 0");
 }
 
+#test
 fn test_capture_misses() {
   assert("abc".capture("[0-9]+") == null, "no digits: null");
   assert("".capture("x") == null, "an empty subject: null");
@@ -73,6 +75,7 @@ fn test_capture_misses() {
 
 // --- capture_all: every non-overlapping match ---
 
+#test
 fn test_capture_all() {
   all = "a1 b22 c333".capture_all("([a-z])([0-9]+)");
   assert(len(all) == 3, "three matches, got {len(all)}");
@@ -108,6 +111,7 @@ fn test_capture_all() {
 
 // --- code points: offsets are bytes on code-point boundaries ---
 
+#test
 fn test_code_points() {
   t = "héllo wörld";
   m = t.capture("w.r") ?? panic("wör");
@@ -138,6 +142,7 @@ fn test_code_points() {
 
 // --- named groups ---
 
+#test
 fn test_named_groups() {
   h = "HTTP/1.1 200".capture("HTTP/(?<maj>\\d)\\.(?<min>\\d)") ?? panic("the header matches");
   assert(h.named("maj") == "1" and h.named("min") == "1", "named groups: {h.named(\"maj\")}.{h.named(\"min\")}");
@@ -156,6 +161,7 @@ fn test_named_groups() {
 
 // --- replace_on ---
 
+#test
 fn test_replace_on() {
   assert("a1b22c333".replace_on("[0-9]+", "#") == "a#b#c#", "every match replaced");
   assert("a1b22c333".replace_on("[0-9]+", "#", 1) == "a#b22c333", "limit 1: the first only");
@@ -172,6 +178,7 @@ fn test_replace_on() {
 
 // --- split_on searched from a position: ^ and \b keep the whole subject as context ---
 
+#test
 fn test_split_on_keeps_the_context() {
   assert(pieces("abab", "^ab") == "[][ab]", "^ matches once: {pieces(\"abab\", \"^ab\")}");
   assert(pieces("abab", "\\bab") == "[][ab]", "\\b is not a boundary inside abab: {pieces(\"abab\", \"\\\\bab\")}");

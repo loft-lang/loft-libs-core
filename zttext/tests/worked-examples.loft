@@ -23,6 +23,7 @@ use zttext::*;
 // does nothing.  Bind the result, every time.  What you get for that discipline is
 // the reason the engine is built this way: the previous state is still a live
 // value, so undo, history and speculative edits are just variables you kept.
+#test
 fn test_an_edit_is_a_value_you_have_to_keep() {
   base = doc_from_text("hello", 0);
   extended = insert_text(base, 5, " world", 0);
@@ -50,6 +51,7 @@ fn test_an_edit_is_a_value_you_have_to_keep() {
 // like it leaked: removing a range rewrites the PIECE SEQUENCE and never touches
 // the buffer, so `doc_len` drops while the buffer stays exactly as long.  That is
 // not a leak, it is undo: the deleted characters are still there to be restored.
+#test
 fn test_offsets_are_characters_and_the_buffer_only_grows() {
   d = doc_from_text("héllo wörld", 0);
   assert(doc_len(d) == 11, "eleven CHARACTERS");
@@ -73,6 +75,7 @@ fn test_offsets_are_characters_and_the_buffer_only_grows() {
 // The payoff is the engine's central invariant: applying a transaction and then
 // its inverse returns a document equal to the original in text AND in per-character
 // style, which is what makes undo of a formatting change work at all.
+#test
 fn test_undo_is_inverted_against_the_state_before_the_edit() {
   base = doc_from_text("hello world", 1);
   styled = set_style(base, 0, 5, 7);          // "hello" now carries style 7
@@ -100,6 +103,7 @@ fn test_undo_is_inverted_against_the_state_before_the_edit() {
 // both: `default_resolver` and `mono_measure` are the deterministic pair to test
 // against, and swapping in a real font measurer changes the layout without changing
 // a line of engine code.
+#test
 fn test_layout_is_portable_because_measurement_is_an_argument() {
   d = doc_from_text("alpha beta gamma delta", 0);
 

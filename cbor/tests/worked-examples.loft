@@ -30,6 +30,7 @@ fn wex_hex(b: vector<u8>) -> text {
 // version of your code that happens to add fields in a different order.  It also
 // means you must not treat the encoded order as your order — read a decoded map by
 // key, never by position.
+#test
 fn test_the_order_you_build_a_map_in_does_not_reach_the_wire() {
   b_then_a = CMap { entries: [
     CborEntry { key: CText { value: "b" }, value: CInt { value: 2 } },
@@ -63,6 +64,7 @@ fn test_the_order_you_build_a_map_in_does_not_reach_the_wire() {
 // reach for CBOR over JSON: a byte string is native here rather than base64 in a
 // text field, and picking the wrong one produces a valid record that means
 // something else.
+#test
 fn test_bytes_and_text_are_different_wire_types() {
   as_text = CText { value: "hi" };
   as_bytes = CBytes { value: [104 as u8, 105 as u8] };   // the same two bytes
@@ -86,6 +88,7 @@ fn test_bytes_and_text_are_different_wire_types() {
 // trailing bytes after the top-level value, and empty input are the other three,
 // and `ok=false` does not say which — so a failure is "these are not my bytes",
 // never a diagnosis.  Check `ok` before `value`; on failure `value` means nothing.
+#test
 fn test_decode_rejects_valid_but_non_canonical_input() {
   canonical: vector<u8> = [1 as u8];
   ok_one = decode(canonical);
@@ -115,6 +118,7 @@ fn test_decode_rejects_valid_but_non_canonical_input() {
 // and the duplicate survives a signature perfectly happily, so a reader that takes
 // the first match and a reader that takes the last disagree about a record both
 // consider valid.  Uniqueness is the caller's to enforce, before encoding.
+#test
 fn test_duplicate_keys_are_encoded_and_decoded_without_complaint() {
   dup = CMap { entries: [
     CborEntry { key: CText { value: "k" }, value: CInt { value: 1 } },

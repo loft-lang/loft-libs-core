@@ -18,6 +18,7 @@ fn build(r: text) {
   file("{r}/c/five.md").write("# five\n");
 }
 
+#test
 fn test_walk_sorted_takes_every_file_below_in_path_order() {
   r = root();
   build(r);
@@ -36,6 +37,7 @@ fn test_walk_sorted_takes_every_file_below_in_path_order() {
 
 // @SCP-001 — `walk` yields each directory's files in name order before descending depth-first,
 // without sorting the whole tree up front; `walk_sorted` answers the same files in path order.
+#test
 fn test_walk_gives_each_file_once_directory_by_directory() {
   r = root();
   build(r);
@@ -55,6 +57,7 @@ fn test_walk_gives_each_file_once_directory_by_directory() {
   assert(n == 0, "a file and an absent path give no files: {n}");
 }
 
+#test
 fn test_walk_stops_where_the_loop_stops() {
   r = root();
   build(r);
@@ -69,6 +72,7 @@ fn test_walk_stops_where_the_loop_stops() {
   assert(rest == ["{r}/a/b/four.loft", "{r}/a/b/three.txt"], "the rest of the walk: {rest}");
 }
 
+#test
 fn test_copy_to_moves_the_bytes_as_they_are() {
   r = root();
   build(r);
@@ -78,6 +82,7 @@ fn test_copy_to_moves_the_bytes_as_they_are() {
   assert(!is_file("{r}/never.md"), "nothing written for an absent source");
 }
 
+#test
 fn test_glob_matches_one_directory() {
   r = root();
   build(r);
@@ -97,6 +102,7 @@ fn test_glob_matches_one_directory() {
 
 // Each star, each `?` and each plain character, matching and not: the cases where a star
 // must give characters back to a later part of the pattern, and where it must not.
+#test
 fn test_glob_match_star_and_question_cases() {
   assert(glob_match("*", "abc") && glob_match("*", "") && glob_match("**", ""), "a star takes any run, none included");
   assert(glob_match("a*", "a") && glob_match("*a", "ba") && !glob_match("*a", "ab"), "a star at either end");
@@ -115,6 +121,7 @@ fn test_glob_match_star_and_question_cases() {
 // pattern's length times the name's, so 32 characters against 8 stars takes well under a
 // millisecond.  A matcher that tries every way to split the name between the stars takes
 // seconds here, and its time grows with the seventh power of the name's length.
+#test
 fn test_glob_match_many_stars_long_name_is_quick() {
   name = "";
   for _ in 0..32 { name += "a"; }
@@ -127,6 +134,7 @@ fn test_glob_match_many_stars_long_name_is_quick() {
 
 // @SCP-002 — `set(words)` builds a deduplicated, key-ordered set of texts without `use`,
 // while `script::set(words)` always reaches this builder even if a local `set` exists.
+#test
 fn test_a_set_holds_each_text_once_in_key_order() {
   seen = set(["c", "a", "b", "a"]);
   assert(len(seen) == 3, "three distinct texts, got {len(seen)}");
@@ -139,6 +147,7 @@ fn test_a_set_holds_each_text_once_in_key_order() {
   assert(len(script::set(["q"])) == 1, "the qualified spelling always reaches the builder");
 }
 
+#test
 fn test_minus_is_the_texts_not_in_the_other() {
   a = set(["x", "y", "z"]);
   b = set(["y"]);

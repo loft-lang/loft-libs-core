@@ -31,6 +31,7 @@ use crypto::*;
 
 // ── RFC 6979 A.2.5, message "sample" ─────────────────────────────────
 
+#test
 fn test_es256_rfc6979_public_key() {
   sk = "ya+p2EW6dRZrXCFXZ7HWk05Qw9s26JsSe4piKxIPZyE=";
   expected = "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Z5A/4QCLi8maQa6elWKLxk8vGyDC1+n1F3o8KU1EYimQ==";
@@ -38,6 +39,7 @@ fn test_es256_rfc6979_public_key() {
   assert(pk == expected, "es256 RFC6979 A.2.5 public key: {pk}");
 }
 
+#test
 fn test_es256_rfc6979_sign_sample() {
   sk = "ya+p2EW6dRZrXCFXZ7HWk05Qw9s26JsSe4piKxIPZyE=";
   msg = "c2FtcGxl"; // "sample"
@@ -46,6 +48,7 @@ fn test_es256_rfc6979_sign_sample() {
   assert(sig == expected, "es256 RFC6979 A.2.5 'sample' signature: {sig}");
 }
 
+#test
 fn test_es256_rfc6979_verify_sample() {
   pk = "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Z5A/4QCLi8maQa6elWKLxk8vGyDC1+n1F3o8KU1EYimQ==";
   msg = "c2FtcGxl";
@@ -56,6 +59,7 @@ fn test_es256_rfc6979_verify_sample() {
 
 // ── RFC 6979 A.2.5, message "test" ───────────────────────────────────
 
+#test
 fn test_es256_rfc6979_sign_test() {
   sk = "ya+p2EW6dRZrXCFXZ7HWk05Qw9s26JsSe4piKxIPZyE=";
   msg = "dGVzdA=="; // "test"
@@ -64,6 +68,7 @@ fn test_es256_rfc6979_sign_test() {
   assert(sig == expected, "es256 RFC6979 A.2.5 'test' signature: {sig}");
 }
 
+#test
 fn test_es256_rfc6979_verify_test() {
   pk = "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Z5A/4QCLi8maQa6elWKLxk8vGyDC1+n1F3o8KU1EYimQ==";
   msg = "dGVzdA==";
@@ -77,6 +82,7 @@ fn test_es256_rfc6979_verify_test() {
 // The public key for the scalar d = 1 is the base point G, whose affine
 // coordinates are the standard SEC 2 / NIST P-256 generator (Gx || Gy).
 
+#test
 fn test_es256_scalar_one_is_generator() {
   d1 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE="; // 31 zero bytes || 0x01
   expected = "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpZP40Li/hp/m47n60p8D54WK84zV2sxXs7LtkBoN79R9Q==";
@@ -86,6 +92,7 @@ fn test_es256_scalar_one_is_generator() {
 
 // ── keygen round-trip (keygen is random → structural, not byte-KAT) ───
 
+#test
 fn test_es256_keygen_round_trip() {
   sk = crypto::ecdsa_p256_keygen();
   sk_bytes = crypto::base64_to_bytes(sk);
@@ -101,6 +108,7 @@ fn test_es256_keygen_round_trip() {
   assert(ok, "a fresh es256 signature verifies");
 }
 
+#test
 fn test_es256_keygen_two_calls_differ() {
   // Two independent P-256 keygens colliding is ~2^-256.
   a = crypto::ecdsa_p256_keygen();
@@ -110,6 +118,7 @@ fn test_es256_keygen_two_calls_differ() {
 
 // ── Tamper / wrong-message rejection ──────────────────────────────────
 
+#test
 fn test_es256_verify_rejects_tampered_signature() {
   pk = "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Z5A/4QCLi8maQa6elWKLxk8vGyDC1+n1F3o8KU1EYimQ==";
   msg = "dGVzdA==";
@@ -120,6 +129,7 @@ fn test_es256_verify_rejects_tampered_signature() {
   assert(!ok, "es256 verify must reject a tampered signature");
 }
 
+#test
 fn test_es256_verify_rejects_wrong_message() {
   pk = "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Z5A/4QCLi8maQa6elWKLxk8vGyDC1+n1F3o8KU1EYimQ==";
   wrong_msg = "dGVzdA=="; // the 'sample' signature verified over "test" must fail
@@ -130,6 +140,7 @@ fn test_es256_verify_rejects_wrong_message() {
 
 // ── Malformed input is loft-safe (no panic) ───────────────────────────
 
+#test
 fn test_es256_malformed_input_is_safe() {
   short = "dG9vc2hvcnQ="; // "tooshort" = 8 bytes
   msg = "dGVzdA==";
