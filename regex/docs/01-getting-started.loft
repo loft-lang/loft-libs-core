@@ -92,7 +92,7 @@ fn the_offset_is_a_byte() {
   assert(len(uni) == 8, "…where the CHARACTER index would be 6 of 8");
   assert(size(uni) == 9, "and the buffer is 9 bytes");
 
-  assert(uni.search("[0-9]+") < size(uni), "compare an offset against size()");
+  assert(uni.search("[0-9]+")! < size(uni), "compare an offset against size()");
 
   println("offset  : byte 7 in a 9-byte, 8-character text");
 }

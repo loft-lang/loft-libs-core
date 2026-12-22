@@ -9,7 +9,7 @@ fn main() {
   ok = true;
   for _ in 0..200 {
     r = random::rand(10, 20);
-    if r < 10 || r > 20 {
+    if r == null || r < 10 || r > 20 {
       ok = false;
     }
   }
@@ -84,7 +84,7 @@ fn test_rand_in_range() {
   ok = true;
   for _i in 0..200 {
     r = random::rand(10, 20);
-    if r < 10 || r > 20 { ok = false }
+    if r == null || r < 10 || r > 20 { ok = false }
   }
   assert(ok, "rand out of range");
 }
