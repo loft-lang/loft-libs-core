@@ -16,7 +16,7 @@ fn test_stream_in_range() {
   ok = true;
   for _ in 0..200 {
     v = r.get(10, 20);
-    if v < 10 || v > 20 { ok = false; }
+    if v == null || v < 10 || v > 20 { ok = false; }
   }
   assert(ok, "get stays in [10, 20]");
 }
@@ -76,7 +76,7 @@ fn test_streams_decorrelated() {
 fn test_stream_negative_seed() {
   a = random::seed_stream(-12345);
   v = a.get(0, 100);
-  assert(v >= 0 && v <= 100, "negative seeds are valid");
+  assert(v != null && v >= 0 && v <= 100, "negative seeds are valid");
   b = random::seed_stream(-12345);
   assert(b.get(0, 100) == v, "and reproducible");
 }

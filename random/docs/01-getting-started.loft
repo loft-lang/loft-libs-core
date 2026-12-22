@@ -28,7 +28,7 @@ fn main() {
   rand_seed(42);
   roll = rand(1, 6);
   println("rolled {roll}");
-  assert(roll >= 1 && roll <= 6, "a die roll is 1..6, got {roll}");
+  assert(roll != null && roll >= 1 && roll <= 6, "a die roll is 1..6, got {roll}");
 
   // Every section below is a function and `main` calls each one. A section `main`
   // does not call still COMPILES — so a renamed API would still be caught while
