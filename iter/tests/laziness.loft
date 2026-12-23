@@ -1,0 +1,86 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// What the library promises about WHEN an item is made and how many are taken: nothing runs
+// before it is asked for, and an adapter takes from its source no more than it gives.  The
+// source counts the items it makes in a record the test reads.
+
+struct Made { n: integer }
+
+// 1, 2, … `till`, counting each item made in `made`.
+fn counted(made: Made, till: integer) -> iterator<integer> {
+  for i in 1..=till {
+    made.n += 1;
+    yield i;
+  }
+}
+
+#test
+fn test_nothing_is_made_before_it_is_asked_for() {
+  made = Made { n: 0 };
+  p = counted(made, 1000000).lazy_map(|x| { x * 2 }).lazy_filter(|x| { x % 3 == 0 });
+  assert(made.n == 0, "building a pipeline makes nothing: {made.n}");
+  first = p#next ?? 0;
+  assert(first == 6 and made.n == 3, "the third item is the first kept: {first} {made.n}");
+  head = p.take(2).to_vector();
+  assert(head == [12, 18] and made.n == 9, "two more kept, six more made: {head} {made.n}");
+}
+
+#test
+fn test_take_leaves_the_source_where_it_stopped() {
+  made = Made { n: 0 };
+  g = counted(made, 100);
+  head = g.take(3).to_vector();
+  assert(head == [1, 2, 3] and made.n == 3, "three taken, three made: {made.n}");
+  next = g#next ?? 0;
+  assert(next == 4, "the source goes on with the fourth: {next}");
+}
+
+#test
+fn test_take_while_takes_the_item_it_refuses() {
+  made = Made { n: 0 };
+  g = counted(made, 100);
+  low = g.take_while(|n| { n < 4 }).to_vector();
+  next = g#next ?? 0;
+  assert(low == [1, 2, 3] and made.n == 5, "4 was made to be tested: {low} {made.n}");
+  assert(next == 5, "and is not given again: {next}");
+}
+
+#test
+fn test_zip_asks_its_own_side_first() {
+  letters = ["a", "b", "c"];
+  cursor = letters.lazy();
+  m = counted(Made { n: 0 }, 2).zip(cursor).count();
+  left = cursor#next ?? "";
+  assert(m == 2 and left == "c", "the other side goes on where zip stopped: {m} {left}");
+  made = Made { n: 0 };
+  long = counted(made, 100);
+  short = ["a", "b"];
+  n = long.zip(short.lazy()).count();
+  next = long#next ?? 0;
+  assert(n == 2 and next == 4, "a third item was taken that no pair holds: {n} {next}");
+}
+
+#test
+fn test_an_answer_stops_at_the_item_that_settles_it() {
+  made = Made { n: 0 };
+  found = counted(made, 1000000).first_where(|n| { n * n > 50 }) ?? 0;
+  assert(found == 8 and made.n == 8, "8 * 8 is 64: {found} {made.n}");
+  made.n = 0;
+  hit = counted(made, 1000000).lazy_map(|n| { n * 2 }).any(|n| { n == 10 });
+  assert(hit and made.n == 5, "five made for the fifth: {made.n}");
+  made.n = 0;
+  third = counted(made, 1000000).nth(2) ?? 0;
+  assert(third == 3 and made.n == 3, "nth takes no further: {made.n}");
+}
+
+#test
+fn test_a_pipeline_moves_the_cursor_it_was_made_from() {
+  g = counted(Made { n: 0 }, 6);
+  evens = g.lazy_filter(|n| { n % 2 == 0 });
+  first = evens#next ?? 0;
+  next = g#next ?? 0;
+  rest = evens.to_vector();
+  assert(first == 2 and next == 3, "the pipeline took 1 and 2: {first} {next}");
+  assert(rest == [4, 6], "and goes on after the item taken past it: {rest}");
+}

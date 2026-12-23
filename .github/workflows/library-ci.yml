@@ -19,4 +19,4 @@ jobs:
       contents: read
       pull-requests: read
     with:
-      packages: '["arguments", "cbor", "crypto", "random", "regex", "script", "zttext"]'
+      packages: '["arguments", "cbor", "crypto", "iter", "random", "regex", "script", "zttext"]'

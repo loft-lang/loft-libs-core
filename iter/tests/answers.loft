@@ -1,0 +1,119 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// The answers a pipeline ends in: a vector, a yes or no, one item, a count, a sum, a text.
+// Every expected value by hand.
+
+struct User { name: text, age: integer }
+
+fn up(a: integer, b: integer) -> iterator<integer> { for i in a..b { yield i; } }
+
+fn users() -> vector<User> {
+  [
+    User { name: "ann", age: 9 },
+    User { name: "bob", age: 41 },
+    User { name: "cy", age: 30 },
+    User { name: "dee", age: 41 }
+  ]
+}
+
+#test
+fn test_any_stops_at_the_first_item_it_accepts() {
+  g = up(1, 100);
+  hit = g.any(|n| { n == 5 });
+  next = g#next ?? -1;
+  assert(hit and next == 6, "5 was the last item taken: {hit} {next}");
+  assert(!up(1, 5).any(|n| { n > 9 }), "no item accepted");
+  assert(!up(1, 1).any(|n| { n > 0 }), "false for no items");
+}
+
+#test
+fn test_all_and_none() {
+  assert(up(1, 5).all(|n| { n < 5 }), "every item below 5");
+  g = up(1, 9);
+  ok = g.all(|n| { n < 5 });
+  next = g#next ?? -1;
+  assert(!ok and next == 6, "stops at 5, the first refused: {ok} {next}");
+  assert(up(1, 1).all(|n| { n > 99 }), "true for no items");
+  assert(up(1, 5).none(|n| { n > 10 }) and !up(1, 5).none(|n| { n == 2 }), "none");
+}
+
+#test
+fn test_first_where_is_the_search_that_can_miss() {
+  assert((up(1, 50).first_where(|n| { n * n > 200 }) ?? -1) == 15, "15 * 15 is 225");
+  assert((up(1, 5).first_where(|n| { n > 9 }) ?? -1) == -1, "a miss is null");
+  nobody = User { name: "nobody", age: 0 };
+  adult = users().lazy().first_where(|u| { u.age >= 18 }) ?? nobody;
+  old = users().lazy().first_where(|u| { u.age >= 65 }) ?? nobody;
+  assert(adult.name == "bob" and old.name == "nobody", "records: {adult.name} {old.name}");
+}
+
+#test
+fn test_index_where_nth_and_last() {
+  assert((up(1, 9).index_where(|n| { n > 3 }) ?? -1) == 3, "three items come before 4");
+  assert(up(1, 9).index_where(|n| { n > 99 }) == null, "a miss is null");
+  assert((up(10, 20).nth(3) ?? -1) == 13 and (up(10, 20).nth(0) ?? -1) == 10, "nth");
+  assert(up(10, 12).nth(9) == null, "the items ran out");
+  assert((up(1, 6).last() ?? -1) == 5 and up(1, 1).last() == null, "last");
+}
+
+#test
+fn test_count_and_count_if() {
+  assert(up(3, 10).count() == 7 and up(3, 3).count() == 0, "count");
+  assert(up(1, 10).count_if(|n| { n % 2 == 0 }) == 4, "2 4 6 8");
+}
+
+#test
+fn test_smallest_and_largest() {
+  v = [4, 2, 9, 2];
+  assert((v.lazy().smallest() ?? -1) == 2 and (v.lazy().largest() ?? -1) == 9, "numbers");
+  words = ["pear", "apple", "fig"];
+  assert((words.lazy().smallest() ?? "") == "apple", "texts in their order");
+  assert((words.lazy().largest() ?? "") == "pear", "texts in their order");
+  assert(up(1, 1).smallest() == null and up(1, 1).largest() == null, "null for no items");
+}
+
+#test
+fn test_min_by_and_max_by_take_the_first_of_equal_keys() {
+  words = ["pear", "fig", "apple", "kiwi"];
+  assert((words.lazy().min_by(|w| { len(w) }) ?? "") == "fig", "the shortest");
+  assert((words.lazy().max_by(|w| { len(w) }) ?? "") == "apple", "the longest");
+  nobody = User { name: "nobody", age: 0 };
+  oldest = users().lazy().max_by(|u| { u.age }) ?? nobody;
+  youngest = users().lazy().min_by(|u| { u.age }) ?? nobody;
+  assert(oldest.name == "bob", "bob and dee are both 41, bob came first: {oldest.name}");
+  assert(youngest.name == "ann", "youngest: {youngest.name}");
+}
+
+#test
+fn test_total_adds_onto_its_start() {
+  assert(up(1, 5).total(0) == 10, "1 + 2 + 3 + 4");
+  assert(up(1, 5).total(100) == 110, "onto 100");
+  assert(up(1, 1).total(7) == 7, "the start alone for no items");
+  prices = [1.5, 2.25];
+  assert(prices.lazy().total(0.0) == 3.75, "floats");
+}
+
+#test
+fn test_joined_writes_the_items_as_one_text() {
+  assert(up(1, 4).joined() == "1, 2, 3", "the default separator");
+  assert(up(1, 4).joined("-") == "1-2-3", "a separator");
+  assert(up(1, 1).joined() == "" and up(1, 2).joined() == "1", "none and one");
+  words = ["a", "b"];
+  assert(words.lazy().joined("") == "ab", "texts");
+}
+
+#test
+fn test_partition_keeps_both_sides_in_order() {
+  (even, odd) = up(1, 7).partition(|n| { n % 2 == 0 });
+  assert(even == [2, 4, 6] and odd == [1, 3, 5], "even {even} odd {odd}");
+}
+
+#test
+fn test_to_vector_takes_what_is_left() {
+  g = up(1, 6);
+  first = g#next ?? 0;
+  rest = g.to_vector();
+  assert(first == 1 and rest == [2, 3, 4, 5], "from where the cursor stood: {rest}");
+  assert(g.to_vector() == [], "and nothing after that");
+}

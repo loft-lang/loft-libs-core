@@ -1,0 +1,16 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+// A method alone loads `iter`: no `use`, no `iter::`, no builder.  The methods are derived
+// from this package's source by its `[triggers] enabled`, the generic ones included.  The
+// bare sources (`count_from(1)`) load it too, in `tests/builders.loft`.
+fn up(a: integer, b: integer) -> iterator<integer> { for i in a..b { yield i; } }
+
+fn main() {
+  squares = up(1, 100).lazy_map(|x| { x * x }).take(3).to_vector();
+  assert(squares == [1, 4, 9], "a method on a generator loads iter: {squares}");
+  words = ["pear", "fig", "apple"];
+  short = words.lazy().first_where(|w| { len(w) < 4 }) ?? "";
+  assert(short == "fig", "a method on a vector loads iter: {short}");
+  pairs = [1, 2, 3].combinations(2).count();
+  assert(pairs == 3, "and so does an arrangement: {pairs}");
+}

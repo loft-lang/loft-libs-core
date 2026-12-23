@@ -1,0 +1,682 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+// Pipelines over a cursor.  The standard library's `map`, `filter` and `reduce` build their
+// whole answer at once; the adapters here give one item each time the next one is asked for,
+// so a pipeline over a million items that needs three of them makes three.  Every routine
+// is a method on `iterator<T>` and fires as a trigger: a program writes
+// `orders.lazy().lazy_filter(open).take(3)` with no `use`.  A vector enters with `lazy()`,
+// any other source with `x as iterator<T>`.
+//
+// A cursor is ONE position over its source, and an adapter does not copy it: stepping the
+// adapter steps the cursor it was made from.  That is what lets `take` hand back a source
+// that goes on where it stopped, and it is why a pipeline is walked once.
+
+// ---- sources ------------------------------------------------------------------------------
+
+/// The items of the vector `self`, one at a time: the way a vector enters a pipeline, as in
+/// `names.lazy().lazy_filter(is_long).take(3)`.  The vector is not copied: an item appended
+/// while the pipeline runs is given in its turn.  For any other collection write
+/// `x as iterator<T>`.
+pub fn lazy<T>(self: const vector<T>) -> iterator<T> {
+  for x in self { yield x; }
+}
+
+/// `start`, `start + step`, `start + 2 * step` and so on, without end: the numbering for a
+/// `zip`, or a source for `take` and `take_while`.  Bound the pipeline that reads it.
+pub fn count_from(start: integer = 0, step: integer = 1) -> iterator<integer> {
+  i = start;
+  #endless "the consumer stops asking"
+  while true {
+    yield i;
+    i += step;
+  }
+}
+
+/// `item`, `times` times; nothing when `times` is 0 or less.
+pub fn repeat<T>(item: T, times: integer) -> iterator<T> {
+  for _ in 0..times { yield item; }
+}
+
+/// `item` again and again, without end: the filler for a `zip` against a source that ends.
+pub fn forever<T>(item: T) -> iterator<T> {
+  #endless "the consumer stops asking"
+  while true { yield item; }
+}
+
+/// `first`, then `step(first)`, then `step` of that, until `step` answers null: a walk along
+/// anything that knows its successor — a parent link, a halving, a retry delay.
+pub fn successors<T>(first: T, step: fn(T) -> T?) -> iterator<T> {
+  cur = first;
+  #ends "step answers null"
+  while true {
+    yield cur;
+    cur = step(cur) ?? break;
+  }
+}
+
+// ---- one item in, one item out ---------------------------------------------------------------
+
+/// `f` of each item, made when it is asked for.  The standard library's `map` answers a
+/// vector of every result; this answers the next result and stops there.
+pub fn lazy_map<T, U>(self: iterator<T>, f: fn(T) -> U) -> iterator<U> {
+  #ends "self ends"
+  for x in self { yield f(x); }
+}
+
+/// The items `keep` accepts, tested when they are asked for.
+pub fn lazy_filter<T>(self: iterator<T>, keep: fn(T) -> boolean) -> iterator<T> {
+  #ends "self ends"
+  for x in self {
+    if keep(x) { yield x; }
+  }
+}
+
+/// The items `drop` does not accept: `lazy_filter` with the test turned around.
+pub fn reject<T>(self: iterator<T>, drop: fn(T) -> boolean) -> iterator<T> {
+  #ends "self ends"
+  for x in self {
+    if !drop(x) { yield x; }
+  }
+}
+
+/// `f` of each item, leaving out the items `f` answers null for: a map and a filter in one,
+/// for a conversion that can fail (`words.lazy().filter_map(|w| { w as integer })`).
+pub fn filter_map<T, U>(self: iterator<T>, f: fn(T) -> U?) -> iterator<U> {
+  #ends "self ends"
+  for x in self {
+    y = f(x) ?? continue;
+    yield y;
+  }
+}
+
+/// Each item, after `look` has seen it: a place to log or count in the middle of a pipeline
+/// without changing what flows through it.
+pub fn inspect<T>(self: iterator<T>, look: fn(T)) -> iterator<T> {
+  #ends "self ends"
+  for x in self {
+    look(x);
+    yield x;
+  }
+}
+
+/// Each item with its number, counted from `start`: `(0, a)`, `(1, b)`, …
+pub fn enumerate<T>(self: iterator<T>, start: integer = 0) -> iterator<(integer, T)> {
+  #ends "self ends"
+  for x in self { yield (start + x#count, x); }
+}
+
+// ---- a part of the walk ------------------------------------------------------------------------
+
+/// At most the first `n` items.  Exactly `n` are taken from `self`, never one more, so
+/// `self` goes on where `take` stopped: `head = g.take(10).to_vector()` and the next
+/// `g#next` is the eleventh item.
+pub fn take<T>(self: iterator<T>, n: integer) -> iterator<T> {
+  for _ in 0..n {
+    x = self#next ?? break;
+    yield x;
+  }
+}
+
+/// The items after the first `n`.
+pub fn skip<T>(self: iterator<T>, n: integer) -> iterator<T> {
+  for _ in 0..n {
+    if self#next == null { break; }
+  }
+  #ends "self ends"
+  for x in self { yield x; }
+}
+
+/// The items up to the first one `keep` refuses.  That item has been taken from `self` to
+/// be tested, and it is not given: a later step of `self` gives the item after it.
+pub fn take_while<T>(self: iterator<T>, keep: fn(T) -> boolean) -> iterator<T> {
+  #ends "self ends or keep refuses an item"
+  for x in self {
+    if !keep(x) { break; }
+    yield x;
+  }
+}
+
+/// The items from the first one `drop` refuses, onward.  `drop` is not asked again after
+/// that.
+pub fn skip_while<T>(self: iterator<T>, drop: fn(T) -> boolean) -> iterator<T> {
+  dropping = true;
+  #ends "self ends"
+  for x in self {
+    if dropping and drop(x) { continue; }
+    dropping = false;
+    yield x;
+  }
+}
+
+/// The first item and every `n`-th after it: `step_by(3)` of `0, 1, 2, …` is `0, 3, 6, …`.
+/// A step of 1 or less gives every item.
+pub fn step_by<T>(self: iterator<T>, n: integer) -> iterator<T> {
+  #ends "self ends"
+  for x in self {
+    yield x;
+    for _ in 1..n {
+      if self#next == null { break; }
+    }
+  }
+}
+
+// ---- two walks into one ------------------------------------------------------------------------
+
+/// The items of `self`, then the items of `other`.
+pub fn chain<T>(self: iterator<T>, other: iterator<T>) -> iterator<T> {
+  #ends "self ends"
+  for x in self { yield x; }
+  #ends "other ends"
+  for x in other { yield x; }
+}
+
+/// Pairs of the items at the same position, until the shorter side ends.  `self` is asked
+/// first: when `other` is the side that ends, one item of `self` has been taken that no
+/// pair holds, and when `self` ends, `other` goes on where `zip` stopped.
+pub fn zip<T, U>(self: iterator<T>, other: iterator<U>) -> iterator<(T, U)> {
+  #ends "the shorter side ends"
+  for x in self {
+    y = other#next ?? break;
+    yield (x, y);
+  }
+}
+
+/// Pairs of the items at the same position, until BOTH sides end: the side that ends first
+/// is filled with `fill_self` or `fill_other`.
+pub fn zip_longest<T, U>(
+  self: iterator<T>,
+  other: iterator<U>,
+  fill_self: T,
+  fill_other: U
+) -> iterator<(T, U)> {
+  #ends "both sides end"
+  while true {
+    x = self#next;
+    y = other#next;
+    if x == null and y == null { break; }
+    yield (x ?? fill_self, y ?? fill_other);
+  }
+}
+
+/// One item of `self`, one of `other`, and so on in turn; when one side ends the rest of
+/// the other follows.
+pub fn interleave<T>(self: iterator<T>, other: iterator<T>) -> iterator<T> {
+  #ends "both sides end"
+  while true {
+    a = self#next;
+    b = other#next;
+    if a == null and b == null { break; }
+    if a != null { yield a ?? break; }
+    if b != null { yield b ?? break; }
+  }
+}
+
+/// The items with `sep` between each two: `a, sep, b, sep, c`.
+pub fn intersperse<T>(self: iterator<T>, sep: T) -> iterator<T> {
+  #ends "self ends"
+  for x in self {
+    if x#count > 0 { yield sep; }
+    yield x;
+  }
+}
+
+/// The items of `self` again and again, without end.  The first pass keeps every item, so
+/// the memory used is the length of `self`; an empty `self` gives nothing.
+pub fn cycle<T>(self: iterator<T>) -> iterator<T> {
+  saved: vector<T> = [];
+  #ends "self ends"
+  for x in self {
+    saved += [x];
+    yield x;
+  }
+  if len(saved) > 0 {
+    #endless "the consumer stops asking"
+    while true {
+      for x in saved { yield x; }
+    }
+  }
+}
+
+// ---- several items into one --------------------------------------------------------------------
+
+/// Each item with the one after it: `(a, b)`, `(b, c)`, `(c, d)`.  Fewer than two items
+/// give nothing.
+pub fn pairwise<T>(self: iterator<T>) -> iterator<(T, T)> {
+  #ends "self ends"
+  for first in self {
+    prev = first;
+    #ends "self ends"
+    for x in self {
+      yield (prev, x);
+      prev = x;
+    }
+  }
+}
+
+/// Every run of `n` items in a row, each one item further than the last: `windows(3)` of
+/// `1, 2, 3, 4` is `[1, 2, 3]`, `[2, 3, 4]`.  Fewer than `n` items, or an `n` of 0 or less,
+/// give nothing.  Each window is a vector of its own.
+pub fn windows<T>(self: iterator<T>, n: integer) -> iterator<vector<T>> {
+  held: vector<T> = [];
+  #ends "self ends"
+  for x in self {
+    if n <= 0 { break; }
+    held += [x];
+    if len(held) > n { held.remove(0); }
+    if len(held) == n { yield [for y in held { y }]; }
+  }
+}
+
+/// The items in vectors of `n`, the last one shorter when the items run out:
+/// `chunks(3)` of seven items is three vectors of 3, 3 and 1.  An `n` of 0 or less gives
+/// nothing.
+pub fn chunks<T>(self: iterator<T>, n: integer) -> iterator<vector<T>> {
+  held: vector<T> = [];
+  #ends "self ends"
+  for x in self {
+    if n <= 0 { break; }
+    held += [x];
+    if len(held) == n {
+      yield held;
+      held = [];
+    }
+  }
+  if len(held) > 0 { yield held; }
+}
+
+/// Each run of items in a row that `key` answers alike, as the key and the run:
+/// `("a", [apple, avocado])`, `("b", [banana])`, `("a", [apricot])`.  Only neighbours are
+/// grouped, so sort by the key first for one group per key.
+pub fn group_runs<T, K: Equatable>(
+  self: iterator<T>,
+  key: fn(T) -> K
+) -> iterator<(K, vector<T>)> {
+  #ends "self ends"
+  for first in self {
+    k = key(first);
+    run = [first];
+    #ends "self ends"
+    for x in self {
+      kx = key(x);
+      if kx == k {
+        run += [x];
+      } else {
+        yield (k, run);
+        k = kx;
+        run = [x];
+      }
+    }
+    yield (k, run);
+  }
+}
+
+/// The running result of `f` over the items: the first item, then `f` of that and the
+/// second, and so on — `running(|a, b| { a + b })` of `1, 2, 3, 4` is `1, 3, 6, 10`.
+/// Where `reduce` answers the last of these, `running` gives each one.
+pub fn running<T>(self: iterator<T>, f: fn(T, T) -> T) -> iterator<T> {
+  #ends "self ends"
+  for first in self {
+    acc = first;
+    yield acc;
+    #ends "self ends"
+    for x in self {
+      acc = f(acc, x);
+      yield acc;
+    }
+  }
+}
+
+/// The running result of `f` from `init`: `f(init, a)`, then `f` of that and `b`, and so on.
+/// Where `running` stays in the items' own type, `scan` builds a value of another one —
+/// `scan("", |line, word| { "{line} {word}" })` gives the line as it grows.
+pub fn scan<T, U>(self: iterator<T>, init: U, f: fn(U, T) -> U) -> iterator<U> {
+  acc = init;
+  #ends "self ends"
+  for x in self {
+    acc = f(acc, x);
+    yield acc;
+  }
+}
+
+/// The items with each run of equal neighbours reduced to its first: `1, 1, 2, 2, 1` gives
+/// `1, 2, 1`.
+pub fn dedup<T: Equatable>(self: iterator<T>) -> iterator<T> {
+  #ends "self ends"
+  for first in self {
+    prev = first;
+    yield prev;
+    #ends "self ends"
+    for x in self {
+      if x != prev {
+        yield x;
+        prev = x;
+      }
+    }
+  }
+}
+
+/// Each different item once, in the order of its first appearance.  Every item given is
+/// kept and compared with each later one, so the cost grows with the number of DIFFERENT
+/// items: meant for tens or hundreds of them.
+pub fn unique<T: Equatable>(self: iterator<T>) -> iterator<T> {
+  seen: vector<T> = [];
+  #ends "self ends"
+  for x in self {
+    if !seen.contains(x) {
+      seen += [x];
+      yield x;
+    }
+  }
+}
+
+/// The items of each vector in turn: a walk of vectors as one walk of their items.
+pub fn flatten<T>(self: iterator<vector<T>>) -> iterator<T> {
+  #ends "self ends"
+  for v in self {
+    for x in v { yield x; }
+  }
+}
+
+/// The items of `f` of each item, in turn: one item in, any number out.
+pub fn flat_map<T, U>(self: iterator<T>, f: fn(T) -> vector<U>) -> iterator<U> {
+  #ends "self ends"
+  for x in self {
+    for y in f(x) { yield y; }
+  }
+}
+
+// ---- answers --------------------------------------------------------------------------------
+
+/// Every remaining item, as a vector: where a pipeline ends when its whole answer is wanted.
+pub fn to_vector<T>(self: iterator<T>) -> vector<T> {
+  out: vector<T> = [];
+  #ends "self ends"
+  for x in self { out += [x]; }
+  out
+}
+
+/// Whether `test` accepts an item: the standard library's `any(v, test)`, over a cursor.
+/// Stops at the first one it accepts, which is the last
+/// item taken from `self`; false for no items.
+pub fn any<T>(self: iterator<T>, test: fn(T) -> boolean) -> boolean {
+  #ends "self ends"
+  for x in self {
+    if test(x) { return true; }
+  }
+  false
+}
+
+/// Whether `test` accepts every item.  Stops at the first one it refuses; true for no
+/// items.
+pub fn all<T>(self: iterator<T>, test: fn(T) -> boolean) -> boolean {
+  #ends "self ends"
+  for x in self {
+    if !test(x) { return false; }
+  }
+  true
+}
+
+/// Whether `test` accepts no item.  Stops at the first one it accepts; true for no items.
+pub fn none<T>(self: iterator<T>, test: fn(T) -> boolean) -> boolean {
+  #ends "self ends"
+  for x in self {
+    if test(x) { return false; }
+  }
+  true
+}
+
+/// The first item `test` accepts, or null when there is none: the search that can miss,
+/// read with `??` — `users.lazy().first_where(is_adult) ?? nobody`.
+pub fn first_where<T>(self: iterator<T>, test: fn(T) -> boolean) -> T? {
+  #ends "self ends"
+  for x in self {
+    if test(x) { return x; }
+  }
+  null
+}
+
+/// How many items come before the first one `test` accepts, or null when there is none.
+pub fn index_where<T>(self: iterator<T>, test: fn(T) -> boolean) -> integer? {
+  #ends "self ends"
+  for x in self {
+    if test(x) { return x#count; }
+  }
+  null
+}
+
+/// The item with `n` items before it — `nth(0)` is the next one — or null when the items
+/// run out first.
+pub fn nth<T>(self: iterator<T>, n: integer) -> T? {
+  #ends "self ends"
+  for x in self {
+    if x#count == n { return x; }
+  }
+  null
+}
+
+/// The last item, or null for no items.
+pub fn last<T>(self: iterator<T>) -> T? {
+  #ends "self ends"
+  for first in self {
+    held = first;
+    #ends "self ends"
+    for x in self { held = x; }
+    return held;
+  }
+  null
+}
+
+/// The number of items left.
+pub fn count<T>(self: iterator<T>) -> integer {
+  n = 0;
+  #ends "self ends"
+  for _ in self { n += 1; }
+  n
+}
+
+/// The number of items `test` accepts: the standard library's `count_if(v, test)`, over a
+/// cursor.
+pub fn count_if<T>(self: iterator<T>, test: fn(T) -> boolean) -> integer {
+  n = 0;
+  #ends "self ends"
+  for x in self {
+    if test(x) { n += 1; }
+  }
+  n
+}
+
+/// The smallest item, or null for no items; of equal ones, the first.
+pub fn smallest<T: Ordered>(self: iterator<T>) -> T? {
+  #ends "self ends"
+  for first in self {
+    best = first;
+    #ends "self ends"
+    for x in self {
+      if x < best { best = x; }
+    }
+    return best;
+  }
+  null
+}
+
+/// The largest item, or null for no items; of equal ones, the first.
+pub fn largest<T: Ordered>(self: iterator<T>) -> T? {
+  #ends "self ends"
+  for first in self {
+    best = first;
+    #ends "self ends"
+    for x in self {
+      if x > best { best = x; }
+    }
+    return best;
+  }
+  null
+}
+
+/// The item whose `key` is smallest, or null for no items; of equal keys, the first.
+pub fn min_by<T, K: Ordered>(self: iterator<T>, key: fn(T) -> K) -> T? {
+  #ends "self ends"
+  for first in self {
+    best = first;
+    best_key = key(first);
+    #ends "self ends"
+    for x in self {
+      k = key(x);
+      if k < best_key {
+        best = x;
+        best_key = k;
+      }
+    }
+    return best;
+  }
+  null
+}
+
+/// The item whose `key` is largest, or null for no items; of equal keys, the first.
+pub fn max_by<T, K: Ordered>(self: iterator<T>, key: fn(T) -> K) -> T? {
+  #ends "self ends"
+  for first in self {
+    best = first;
+    best_key = key(first);
+    #ends "self ends"
+    for x in self {
+      k = key(x);
+      if k > best_key {
+        best = x;
+        best_key = k;
+      }
+    }
+    return best;
+  }
+  null
+}
+
+/// `init` plus every item: `prices.lazy().total(0.0)`.  `init` is the answer for no items,
+/// and names the type of the sum.
+pub fn total<T: Addable>(self: iterator<T>, init: T) -> T {
+  acc = init;
+  #ends "self ends"
+  for x in self { acc = acc + x; }
+  acc
+}
+
+/// The items as one text with `sep` between each two, each written as `"{item}"` writes
+/// it.
+pub fn joined<T: Printable>(self: iterator<T>, sep: text = ", ") -> text {
+  out = "";
+  #ends "self ends"
+  for x in self {
+    if x#count > 0 { out += sep; }
+    out += "{x}";
+  }
+  out
+}
+
+/// The items `test` accepts and the items it refuses, each in the order they came.
+pub fn partition<T>(self: iterator<T>, test: fn(T) -> boolean) -> (vector<T>, vector<T>) {
+  yes: vector<T> = [];
+  no: vector<T> = [];
+  #ends "self ends"
+  for x in self {
+    if test(x) { yes += [x]; } else { no += [x]; }
+  }
+  (yes, no)
+}
+
+// ---- the arrangements of a vector ------------------------------------------------------------
+
+/// Every pair of an item of `self` with an item of `other`, `self` varying slowest:
+/// `[1, 2].product(["a", "b"])` is `(1, a)`, `(1, b)`, `(2, a)`, `(2, b)`.
+pub fn product<T, U>(self: const vector<T>, other: const vector<U>) -> iterator<(T, U)> {
+  for x in self {
+    for y in other { yield (x, y); }
+  }
+}
+
+/// Every way to pick `r` items of `self` keeping their order, each as a vector, in the
+/// order of the positions picked: `["a", "b", "c"].combinations(2)` is `[a, b]`, `[a, c]`,
+/// `[b, c]`.  Items are told apart by position, not by value.  An `r` above the length, or
+/// below 0, gives nothing; an `r` of 0 gives the one empty pick.
+pub fn combinations<T>(self: const vector<T>, r: integer) -> iterator<vector<T>> {
+  n = len(self);
+  if r >= 0 and r <= n {
+    idx = [for i in 0..r { i }];
+    done = false;
+    #ends "the last combination was given"
+    while !done {
+      yield [for i in idx { self[i]! }];
+      k = r - 1;
+      #decreases k + 1
+      while k >= 0 and idx[k]! == k + n - r { k -= 1; }
+      if k < 0 {
+        done = true;
+      } else {
+        idx[k] = idx[k]! + 1;
+        for j in k + 1..r { idx[j] = idx[j - 1]! + 1; }
+      }
+    }
+  }
+}
+
+/// Every way to pick `r` items of `self` in non-decreasing position, an item allowed more
+/// than once: `["a", "b"].combinations_with_repeats(2)` is `[a, a]`, `[a, b]`, `[b, b]`.
+/// A negative `r`, or an empty `self` with `r` above 0, gives nothing.
+pub fn combinations_with_repeats<T>(self: const vector<T>, r: integer) -> iterator<vector<T>> {
+  n = len(self);
+  if r == 0 or (r > 0 and n > 0) {
+    idx = [for _ in 0..r { 0 }];
+    done = false;
+    #ends "the last combination was given"
+    while !done {
+      yield [for i in idx { self[i]! }];
+      k = r - 1;
+      #decreases k + 1
+      while k >= 0 and idx[k]! == n - 1 { k -= 1; }
+      if k < 0 {
+        done = true;
+      } else {
+        v = idx[k]! + 1;
+        for j in k..r { idx[j] = v; }
+      }
+    }
+  }
+}
+
+/// Every ordering of `r` items of `self`, each as a vector, in the order of the positions
+/// used: `[1, 2, 3].permutations(2)` is `[1, 2]`, `[1, 3]`, `[2, 1]`, `[2, 3]`, `[3, 1]`,
+/// `[3, 2]`.  Without `r` every item is ordered: `n!` vectors for `n` items.  Items are
+/// told apart by position, not by value.  An `r` above the length, or below 0, gives
+/// nothing.
+pub fn permutations<T>(self: const vector<T>, r: integer? = null) -> iterator<vector<T>> {
+  n = len(self);
+  size = r ?? n;
+  if size >= 0 and size <= n {
+    used = [for _ in 0..n { false }];
+    pick: vector<integer> = [];
+    yield from arrange(self, size, used, pick);
+  }
+}
+
+// The orderings that start with the positions in `pick`, depth first: each free position in
+// turn is added, the rest arranged, and the position freed again.
+fn arrange<T>(
+  items: const vector<T>,
+  size: integer,
+  used: vector<boolean>,
+  pick: vector<integer>
+) -> iterator<vector<T>> {
+  if len(pick) == size {
+    yield [for i in pick { items[i]! }];
+  } else {
+    for i in 0..len(items) {
+      if used[i]! { continue; }
+      used[i] = true;
+      pick += [i];
+      #ends "one position fewer is free"
+      for p in arrange(items, size, used, pick) { yield p; }
+      pick.remove(len(pick) - 1);
+      used[i] = false;
+    }
+  }
+}
