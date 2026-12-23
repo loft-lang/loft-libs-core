@@ -1,0 +1,65 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// The arrangements of a vector: pairs with another vector, combinations with and without
+// repeats, and permutations.  Every expected value by hand; the counts are the binomials.
+
+fn glue(v: vector<text>) -> text { v.lazy().joined("") }
+
+#test
+fn test_product_pairs_every_item_with_every_other() {
+  letters = ["a", "b", "c"];
+  s = [1, 2].product(letters).lazy_map(|p| { "{p.0}{p.1}" }).joined(" ");
+  assert(s == "1a 1b 1c 2a 2b 2c", "the left side varies slowest: {s}");
+  none: vector<integer> = [];
+  assert(none.product(letters).count() == 0, "an empty side gives nothing");
+}
+
+#test
+fn test_combinations_pick_in_order_of_position() {
+  v = ["a", "b", "c", "d"];
+  s = v.combinations(2).lazy_map(|c| { glue(c) }).joined(" ");
+  assert(s == "ab ac ad bc bd cd", "six pairs: {s}");
+  assert([1, 2, 3, 4, 5].combinations(3).count() == 10, "5 choose 3");
+  assert(v.combinations(4).lazy_map(|c| { glue(c) }).joined(" ") == "abcd", "all of them");
+  assert(v.combinations(0).count() == 1, "the one empty pick");
+  assert(v.combinations(5).count() == 0 and v.combinations(-1).count() == 0, "none to give");
+}
+
+#test
+fn test_combinations_with_repeats() {
+  v = ["a", "b", "c"];
+  s = v.combinations_with_repeats(2).lazy_map(|c| { glue(c) }).joined(" ");
+  assert(s == "aa ab ac bb bc cc", "six pairs: {s}");
+  assert(v.combinations_with_repeats(3).count() == 10, "5 choose 3");
+  assert(v.combinations_with_repeats(0).count() == 1, "the one empty pick");
+  none: vector<text> = [];
+  assert(none.combinations_with_repeats(2).count() == 0, "nothing to pick from");
+  assert(v.combinations_with_repeats(-1).count() == 0, "a negative size");
+}
+
+#test
+fn test_permutations_order_every_item() {
+  s = [1, 2, 3].permutations().lazy_map(|p| { p.lazy().joined("") }).joined(" ");
+  assert(s == "123 132 213 231 312 321", "in order of position: {s}");
+  assert([1, 2, 3, 4].permutations().count() == 24, "4 factorial");
+  none: vector<integer> = [];
+  assert(none.permutations().count() == 1, "the one empty ordering");
+}
+
+#test
+fn test_permutations_of_a_part() {
+  s = [1, 2, 3].permutations(2).lazy_map(|p| { p.lazy().joined("") }).joined(" ");
+  assert(s == "12 13 21 23 31 32", "six orderings of two: {s}");
+  assert([1, 2, 3, 4].permutations(2).count() == 12, "4 * 3");
+  assert([1, 2].permutations(0).count() == 1, "the one empty ordering");
+  assert([1, 2].permutations(3).count() == 0 and [1, 2].permutations(-1).count() == 0, "none");
+}
+
+#test
+fn test_each_arrangement_is_a_vector_of_its_own() {
+  all = ["a", "b", "c"].combinations(2).to_vector();
+  assert("{all}" == "[[\"a\",\"b\"],[\"a\",\"c\"],[\"b\",\"c\"]]", "kept apart: {all}");
+  perms = [1, 2, 3].permutations(2).to_vector();
+  assert("{perms}" == "[[1,2],[1,3],[2,1],[2,3],[3,1],[3,2]]", "kept apart: {perms}");
+}

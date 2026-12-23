@@ -1,0 +1,54 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//
+// The sources: a vector entering a pipeline, the counters and repeaters, and a walk along
+// successors.  Every expected value by hand.
+
+#test
+fn test_lazy_gives_a_vector_item_by_item() {
+  v = [3, 1, 2];
+  assert(v.lazy().to_vector() == [3, 1, 2], "in order: {v.lazy().to_vector()}");
+  none: vector<integer> = [];
+  assert(none.lazy().count() == 0, "an empty vector gives nothing");
+  words = ["b", "a"];
+  assert(words.lazy().joined("") == "ba", "any item type");
+}
+
+#test
+fn test_lazy_walks_the_vector_itself_not_a_copy() {
+  v = [1, 2];
+  g = v.lazy();
+  first = g#next ?? 0;
+  v += [9];
+  rest = g.to_vector();
+  assert(first == 1 and rest == [2, 9], "an appended item is given in its turn: {first} {rest}");
+}
+
+#test
+fn test_count_from_counts_without_end() {
+  assert(iter::count_from(10, 5).take(4).to_vector() == [10, 15, 20, 25], "start and step");
+  assert(iter::count_from().take(3).to_vector() == [0, 1, 2], "from 0 by 1");
+  assert(iter::count_from(3, -1).take(4).to_vector() == [3, 2, 1, 0], "a step down");
+  assert(iter::count_from(7).take(2).to_vector() == [7, 8], "a start alone");
+}
+
+#test
+fn test_repeat_and_forever() {
+  assert(iter::repeat("ab", 3).joined("") == "ababab", "three times");
+  assert(iter::repeat(1, 0).count() == 0 and iter::repeat(1, -2).count() == 0, "none for 0 or less");
+  assert(iter::forever(7).take(3).to_vector() == [7, 7, 7], "as many as are taken");
+}
+
+#test
+fn test_successors_walks_until_null() {
+  halves = iter::successors(100, |n| { if n > 1 { n / 2 } else { null } }).to_vector();
+  assert(halves == [100, 50, 25, 12, 6, 3, 1], "halving to 1: {halves}");
+  one = iter::successors(1, |n| { if n > 1 { n / 2 } else { null } }).to_vector();
+  assert(one == [1], "the first item is given even when it has no successor: {one}");
+}
+
+#test
+fn test_a_source_is_reached_by_its_qualified_name() {
+  assert(iter::count_from(4).take(2).to_vector() == [4, 5], "iter::count_from");
+  assert(iter::repeat("x", 2).joined("") == "xx", "iter::repeat");
+}

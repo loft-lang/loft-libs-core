@@ -1,0 +1,23 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+// A bare source loads `iter`: no `use`, no `iter::`.  The four are this package's declared
+// `builders`; a definition of the same name in the program would win.  Each is read with
+// the language's own step here, so the file asks nothing of the library but its sources.
+fn main() {
+  evens = count_from(0, 2);
+  a = evens#next ?? -1;
+  b = evens#next ?? -1;
+  assert(a == 0 and b == 2, "count_from: {a} {b}");
+  line = "";
+  #ends "repeat gives three items"
+  for part in repeat("ab", 3) { line += part; }
+  assert(line == "ababab", "repeat: {line}");
+  dots = forever(".");
+  first = dots#next ?? "";
+  second = dots#next ?? "";
+  assert("{first}{second}" == "..", "forever: {first}{second}");
+  halves = "";
+  #ends "successors ends at 5"
+  for n in successors(40, |n| { if n > 5 { n / 2 } else { null } }) { halves += "{n} "; }
+  assert(halves == "40 20 10 5 ", "successors: {halves}");
+}

@@ -1,0 +1,133 @@
+// Copyright (c) 2026 Jurjen Stellingwerff
+// SPDX-License-Identifier: LGPL-3.0-or-later
+// @NAME: Getting Started
+// @TITLE: Pipelines that make one item at a time — and the cursor they all share.
+//
+// `iter` gives every cursor a set of methods that chain: `lazy_filter`, `lazy_map`, `take`,
+// `zip`, `chunks` and more turn one cursor into another, and `to_vector`, `any`,
+// `first_where`, `largest` and their kin end the chain in an answer.  Nothing in the chain
+// runs until the answer asks for an item, so a pipeline over a million items that needs
+// three of them makes three.
+//
+// It is not a replacement for the standard library's `map`, `filter` and `reduce`, or for a
+// comprehension: those build their whole answer at once, which is what a program wants when
+// it uses every item.  Reach for `iter` when the source is long, endless or expensive, or
+// when the question stops early.
+//
+// No `use` is needed: a method of `iter` on a cursor loads the library, and so do its
+// sources — `iter::count_from(1)` here, or bare as `count_from(1)`, `repeat`, `forever` and
+// `successors`.
+
+struct Order { id: integer, total: integer, open: boolean }
+
+fn orders() -> vector<Order> {
+  [
+    Order { id: 1, total: 40, open: false },
+    Order { id: 2, total: 250, open: true },
+    Order { id: 3, total: 90, open: true },
+    Order { id: 4, total: 700, open: true },
+    Order { id: 5, total: 120, open: false },
+    Order { id: 6, total: 310, open: true }
+  ]
+}
+
+// A vector enters a pipeline with `lazy()`; any other collection with `x as iterator<T>`.
+// The chain reads left to right, and `to_vector` runs it.
+fn the_smallest_complete_pipeline() {
+  big = orders()
+    .lazy()
+    .lazy_filter(|o| { o.open })
+    .lazy_filter(|o| { o.total >= 200 })
+    .lazy_map(|o| { o.id })
+    .take(2)
+    .to_vector();
+  println("the first two big open orders: {big}");
+  assert(big == [2, 4], "orders 2 and 4: {big}");
+}
+
+// An answer stops at the item that settles it.  `first_where` is the search that can miss:
+// it answers null, and `??` gives the fallback where the search is written.
+fn answers_that_stop_early() {
+  nothing = Order { id: 0, total: 0, open: false };
+  huge = orders().lazy().first_where(|o| { o.total > 500 }) ?? nothing;
+  none = orders().lazy().first_where(|o| { o.total > 5000 }) ?? nothing;
+  println("the first order above 500 is {huge.id}; above 5000 is {none.id}");
+  assert(huge.id == 4 and none.id == 0, "a hit and a miss: {huge.id} {none.id}");
+
+  dearest = orders().lazy().max_by(|o| { o.total }) ?? nothing;
+  sum = orders().lazy().lazy_map(|o| { o.total }).total(0);
+  all_small = orders().lazy().all(|o| { o.total < 1000 });
+  println("dearest {dearest.id}, sum {sum}, all below 1000: {all_small}");
+  assert(dearest.id == 4 and sum == 1510 and all_small, "{dearest.id} {sum} {all_small}");
+}
+
+// A source need not end.  `iter::count_from` counts for as long as it is asked, and the
+// pipeline that reads it says where to stop.
+fn sources_without_end() {
+  squares = iter::count_from(1).lazy_map(|n| { n * n }).take_while(|s| { s < 50 }).to_vector();
+  println("the squares below 50: {squares}");
+  assert(squares == [1, 4, 9, 16, 25, 36, 49], "seven of them: {squares}");
+
+  labels = ["north", "east", "south"];
+  numbered = labels.lazy().zip(iter::count_from(1)).lazy_map(|p| { "{p.1}. {p.0}" }).joined("; ");
+  println(numbered);
+  assert(numbered == "1. north; 2. east; 3. south", "zip against a counter: {numbered}");
+}
+
+// Items can be gathered as they pass: in vectors of a fixed size, in overlapping windows, or
+// in runs that share a key.
+fn gathering_items() {
+  totals = orders().lazy().lazy_map(|o| { o.total }).to_vector();
+  pages = totals.lazy().chunks(4).lazy_map(|page| { len(page) }).to_vector();
+  rises = totals.lazy().pairwise().count_if(|p| { p.1 > p.0 });
+  runs = orders().lazy().group_runs(|o| { o.open }).lazy_map(|g| { len(g.1) }).to_vector();
+  println("pages of {pages}, {rises} rises, runs of {runs}");
+  assert(pages == [4, 2] and rises == 3 and runs == [1, 3, 1, 1], "{pages} {rises} {runs}");
+}
+
+// THE THING THAT SURPRISES: a cursor is one position over its source, and an adapter does
+// not copy it.  Stepping the pipeline steps the cursor it was made from, so a pipeline is
+// walked once, and `take` leaves its source exactly where it stopped.
+fn one_cursor_under_every_adapter() {
+  ids = orders().lazy().lazy_map(|o| { o.id });
+  first_two = ids.take(2).to_vector();
+  next = ids#next ?? 0;
+  rest = ids.to_vector();
+  again = ids.to_vector();
+  println("first {first_two}, then {next}, then {rest}, then {again}");
+  assert(first_two == [1, 2] and next == 3, "take took two and no more: {first_two} {next}");
+  assert(rest == [4, 5, 6] and again == [], "the rest once, and nothing after: {rest} {again}");
+}
+
+// A `for` over a pipeline is written like any `for` over a generator: with the line that
+// says what ends it.  An answer such as `to_vector` needs none, because its loop is inside
+// the library.
+fn a_pipeline_in_a_for() {
+  line = "";
+  #ends "take gives three items"
+  for n in iter::count_from(10, 5).take(3) { line += "{n} "; }
+  println(line);
+  assert(line == "10 15 20 ", "three steps of five: {line}");
+}
+
+// The arrangements of a vector come one at a time too, so a search through them can stop
+// at the first that fits.
+fn arrangements() {
+  coins = [50, 20, 20, 10, 5];
+  pick = coins.combinations(3).first_where(|c| { c.lazy().total(0) == 45 }) ?? [];
+  println("three coins that make 45: {pick}");
+  assert(pick == [20, 20, 5], "the first that fits, by position: {pick}");
+  assert([1, 2, 3].permutations().count() == 6, "3 factorial orderings");
+}
+
+// Where next: the README lists every method with what it answers, and `tests/laziness.loft`
+// shows, with a source that counts what it makes, how many items each call takes.
+fn main() {
+  the_smallest_complete_pipeline();
+  answers_that_stop_early();
+  sources_without_end();
+  gathering_items();
+  one_cursor_under_every_adapter();
+  a_pipeline_in_a_for();
+  arrangements();
+}
