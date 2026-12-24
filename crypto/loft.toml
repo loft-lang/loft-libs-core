@@ -1,6 +1,6 @@
 [package]
 name = "crypto"
-version = "0.5.4"
+version = "0.5.5"
 # WASI `random_get` backs `cr_random` on `--native-wasm` and `--html` since the C backend took
 # over both wasm targets (loft f2035b35e).
 loft = ">=2026.11.20261124"
@@ -33,13 +33,10 @@ advisories = ["nvd:bearssl", "osv:commit"]
 kind       = "vendored"
 path       = "c/vendor/monocypher"
 upstream   = "https://github.com/LoupVaillant/Monocypher"
-commit     = "f5f0a19a5dc6c14a49adb3cd63ea79a60f6ba77b"
+commit     = "00264d3760640524f3a542d5f14d514169ac4471"
 version    = "4.0.3+"
-digest     = "sha256:7c73dbb0614ab5aa581e7d9e432c099844154a0d9ecaa17a992eb82acc1d04d0"
+digest     = "sha256:0ea4e2bd743f8e0c3656950da414148452f2a52f68352b9f0bf1094624b9c170"
 advisories = ["nvd:monocypher", "osv:commit", "github:LoupVaillant/Monocypher"]
-# Read up to here: its commits since our pin fix a typo in monocypher-ed25519.c and two
-# comments in poly_blocks (monocypher.c) — no code changed.
-upstream-reviewed = "ab22d3c2dc14e4c5e2b069134aa7db4c57b0ac57"
 
 [thirdparty.monocypher.reviewed]
 CVE-2026-53720 = "not-reached: the flaw is in pymonocypher, the Python wrapper, not in the Monocypher C library we vendor"
