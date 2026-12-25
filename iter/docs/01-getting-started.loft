@@ -10,8 +10,9 @@
 // three of them makes three.
 //
 // It is not a replacement for the standard library's `map`, `filter` and `reduce`, or for a
-// comprehension: those build their whole answer at once, which is what a program wants when
-// it uses every item.  Reach for `iter` when the source is long, endless or expensive, or
+// comprehension.  Over a vector those build their whole answer at once, which is what a
+// program wants when it uses every item; over a cursor the standard `map` and `filter` are
+// lazy too.  Reach for `iter` when the source is long, endless or expensive, or
 // when the question stops early.
 //
 // No `use` is needed: a method of `iter` on a cursor loads the library, and so do its
