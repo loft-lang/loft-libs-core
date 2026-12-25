@@ -9,7 +9,7 @@
 name    = "iter"
 version = "0.1.0"
 description = "Lazy iterator pipelines: `lazy_map`, `lazy_filter`, `take`, `zip`, `chunks`, `windows`, `group_runs` and more as methods on any cursor, answers like `any`, `first_where` and `largest`, and `combinations` / `permutations` of a vector — all auto-load on use."
-loft    = ">=2026.12.0"
+loft    = ">=2026.12.20261224"
 repository = "loft-libs-core"
 
 api_compatible_with  = "0.1.0"
