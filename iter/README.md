@@ -6,8 +6,8 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 # iter — pipelines that make one item at a time
 
 Methods on any cursor that chain into a pipeline, and answers that stop at the item that
-settles them.  The standard library's `map`, `filter` and `reduce` build their whole answer
-at once; a pipeline here makes an item when the next one is asked for.
+settles them.  Over a vector the standard library's `map` and `filter` build their whole
+answer at once; a pipeline here makes an item when the next one is asked for.
 
 ```loft
 big = orders.lazy()
