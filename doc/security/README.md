@@ -20,3 +20,4 @@ the reviews below cite findings by it.
 | 57 | [`crypto`: no constant-time compare, no password hashing, and an all-zero X25519 secret](2026-11-crypto-constant-time-and-small-order-point.md) | [loft-libs-core#78](https://github.com/loft-lang/loft-libs-core/issues/78) |
 | 59 | [`random` did not say it is not for secrets; `web` documented a TLS switch that does not exist](2026-11-random-not-for-secrets-docs.md) | [loft-libs-core#79](https://github.com/loft-lang/loft-libs-core/issues/79) |
 | 65 | [`crypto`: `password_verify` ran a stored hash's cost up to 1 GiB and 64 passes](2026-11-crypto-password-verify-stored-cost.md) | [loft-libs-core#72](https://github.com/loft-lang/loft-libs-core/issues/72) |
+| 87 | [`script`: `glob_match` took a time that grew with the number of stars](2026-12-script-glob-match-many-stars.md) | — |

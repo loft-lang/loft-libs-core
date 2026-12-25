@@ -102,6 +102,7 @@ fn test_glob_matches_one_directory() {
 
 // Each star, each `?` and each plain character, matching and not: the cases where a star
 // must give characters back to a later part of the pattern, and where it must not.
+// Guards the finding written up in doc/security/2026-12-script-glob-match-many-stars.md.
 #test
 fn test_glob_match_star_and_question_cases() {
   assert(glob_match("*", "abc") && glob_match("*", "") && glob_match("**", ""), "a star takes any run, none included");
@@ -121,6 +122,7 @@ fn test_glob_match_star_and_question_cases() {
 // pattern's length times the name's, so 32 characters against 8 stars takes well under a
 // millisecond.  A matcher that tries every way to split the name between the stars takes
 // seconds here, and its time grows with the seventh power of the name's length.
+// Guards the finding written up in doc/security/2026-12-script-glob-match-many-stars.md.
 #test
 fn test_glob_match_many_stars_long_name_is_quick() {
   name = "";
