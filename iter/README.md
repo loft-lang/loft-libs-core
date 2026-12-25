@@ -21,11 +21,6 @@ No `use` is needed.  A method of `iter` on a cursor loads the library, as do the
 `count_from`, `repeat`, `forever` and `successors`; `iter::count_from(1)` always reaches a
 source by its qualified name.  A definition of the same name in the program wins.
 
-Until loft-lang/loft#2970 is closed, write the sources qualified (`iter::count_from(1)`)
-and leave out `use iter::*;` in a program that is compiled: a second compiled build of a
-program that has the library either other way does not find its methods.  The methods
-alone, and the qualified sources, build every time.
-
 ## Sources
 
 | Call | Gives | Notes |
@@ -121,10 +116,8 @@ caller (`take`, `take_while`, an answer that stops).
 Built for consumers; none calls it yet.  The routines have no speed measurement against a
 twin in another language yet.
 
-Needs a loft that finds a generic method as a trigger and reads a generator's arguments
-after a reference where they are (loft-lang/loft#2966); the releases before that load
-`iter` only through `iter::` or a source.
+Needs loft 2026.12.20261224 or later, the first that finds a generic method without `use`
+on every build.
 
-Left out, each for a defect in loft that its tests would meet on the interpreter: a
-`take_while` and a `zip` that look ahead with `peek` and so take nothing they do not give
-(loft-lang/loft#2967), and `tee` (loft-lang/loft#2969).
+Not in this release: a `take_while` and a `zip` that look ahead with `peek` and so take
+nothing they do not give, and `tee`.
