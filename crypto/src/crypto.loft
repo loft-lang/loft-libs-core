@@ -131,9 +131,10 @@ fn b64_value(c: integer) -> integer {
 
 // Standard or url-safe base64 decoded, padded or not, line breaks ignored: null when the text
 // is not base64 (a stray character, padding that does not fill a quartet, a lone trailing
-// sextet, a last character whose unused bits are not zero).  The last rule is RFC 4648
-// § 3.5's: it leaves each byte string one spelling, so a key or a signature compared or cached
-// by its text cannot be given a second one.
+// sextet, a last character whose unused bits are not zero, RFC 4648 § 3.5's rule).  The same
+// bytes still have several texts it accepts: with the padding or without, in either alphabet,
+// with line breaks.  So a value that arrives as base64 is compared or cached by its bytes, or by
+// the one text `bytes_to_base64` writes of them, never by the text that arrived.
 fn b64_decode(b64: text) -> vector<u8>? {
   vals: vector<integer> = [];
   pad = 0;
@@ -423,7 +424,9 @@ pub fn bytes_to_base64(bytes: vector<u8>) -> text {
   b64_encode(bytes)
 }
 
-// Raw bytes from standard base64.  Input that is not base64, or empty, -> empty vector.
+// Raw bytes from base64, standard or url-safe, padded or not, line breaks ignored.  Input that
+// is not base64, or empty, -> empty vector.  Several texts give the same bytes: to compare or
+// cache a value that arrived as base64, use `bytes_to_base64(base64_to_bytes(b64))`.
 // Example: @CRY-001 — reading a decoded byte vector, and hashing non-UTF-8 bytes.
 pub fn base64_to_bytes(b64: text) -> vector<u8> {
   b64_decode(b64) ?? []
