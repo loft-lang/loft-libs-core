@@ -77,6 +77,11 @@ Every function fails **soft**: malformed input returns `""` (or `false` for
 | `bytes_to_base64(bytes: vector<u8>) -> text` | raw bytes → base64 |
 | `base64_to_bytes(b64: text) -> vector<u8>` | base64 → raw bytes |
 
+Every function that takes base64 reads the standard and the url-safe alphabet, padded or not,
+and skips line breaks, so the same bytes have several texts it accepts.  To compare a key or a
+signature that arrived as base64, or to keep one as a key of a table, use the text
+`bytes_to_base64(base64_to_bytes(b64))`: one for each value.
+
 ### Key agreement & signatures
 
 | Function | Returns |
