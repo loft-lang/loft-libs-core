@@ -6,10 +6,10 @@
 
 [package]
 name    = "script"
-version = "0.4.1"
+version = "0.4.2"
 description = "On-demand script helpers: `walk`/`walk_sorted`, `copy_to`, `glob` and `glob_match`, plus `set(words)` (`has`, `put`, `minus`, `words`) — methods and `set` auto-load on use."
 categories = ["cli"]
-loft    = ">=2026.10.0"
+loft    = ">=2026.12.0"
 repository = "loft-libs-core"
 
 api_compatible_with  = "0.4.0"
