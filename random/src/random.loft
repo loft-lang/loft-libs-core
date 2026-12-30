@@ -127,7 +127,7 @@ pub fn get(self: RandStream, lo: integer, hi: integer) -> integer? {
 // shifts the rest of the sequence by a known amount rather than adding noise.
 pub fn indices(self: RandStream, n: integer) -> vector<integer> {
   out: vector<integer> = [];
-  if !n { return out; }
+  if n == null { return out; }
   if n <= 0 { return out; }
   for i in 0..n { out += [i]; }
   j = n - 1;
